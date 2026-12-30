@@ -327,6 +327,71 @@
       </div>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: NEW SUBLET PART / ON-SITE SUBCONTRACTOR                      -->
+    <!-- ===================================================================== -->
+    <div id="subletModal" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+      <div class="bg-white rounded-[8px] border border-[#EDEDED] w-full max-w-lg p-6 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between">
+          <div>
+            <h3 class="text-[20px] font-light text-[#1F1F1F]">Track Sublet or On-Site Specialist</h3>
+            <p class="text-[13px] text-[#61666B] mt-0.5">Track sent-out component rebuilds or subcontractors visiting the shop</p>
+          </div>
+          <button onclick="closeSubletModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div class="space-y-4 text-[13px]">
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-[8px] bg-[#F2F2F2]">
+            <button type="button" id="subletModeOffsiteBtn" onclick="setSubletModalMode('offsite_part')" class="py-2 rounded-[6px] text-[12.5px] font-semibold cursor-pointer transition">Part Sent Out (Rebuild)</button>
+            <button type="button" id="subletModeOnsiteBtn" onclick="setSubletModalMode('onsite_specialist')" class="py-2 rounded-[6px] text-[12.5px] font-semibold cursor-pointer transition">On-Site Subcontractor</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Vehicle / Repair Order</label>
+              <select id="subletRoSelect" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]"></select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Vendor / Specialist</label>
+              <input id="subletVendorInput" type="text" list="subletOrgDatalist" placeholder="e.g. Palo Alto Speedometer" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+              <datalist id="subletOrgDatalist"></datalist>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label id="subletTitleLabel" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Component &amp; Work Scope</label>
+            <input id="subletTitleInput" type="text" placeholder="e.g. Tachometer stepper motor rebuild &amp; calibration" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label id="subletDateLabel" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Promised Return ETA</label>
+              <input id="subletEtaInput" type="text" placeholder="e.g. Jan 6" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Estimated Cost ($)</label>
+              <input id="subletCostInput" type="number" placeholder="e.g. 1250" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label id="subletLogisticsLabel" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Outbound Carrier / Tracking # (Optional)</label>
+            <input id="subletLogisticsInput" type="text" placeholder="e.g. UPS 1Z88492A03..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Notes / Special Instructions</label>
+            <textarea id="subletNotesInput" rows="2" placeholder="Include hardware bag, call before teardown, bay prep..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]"></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EDEDED]">
+          <button onclick="closeSubletModal()" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
+          <button onclick="submitNewSublet()" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Save Sublet Record</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <script>
@@ -342,6 +407,10 @@
       rightDrawerTab: 'briefing',
       mobilePane: 'timeline',
       expandedEventIds: {},
+      boardTab: 'vehicles',       // 'vehicles' | 'sublets' (nested inside Shop Board!)
+      subletFilter: 'all',        // 'all' | 'offsite_part' | 'onsite_specialist' | 'attention'
+      expandedSubletIds: { 'sub_360_f1': true },
+      subletModalMode: 'offsite_part',
       walkInSelectedChip: 'Drop-Off',
       walkInCustomerId: null,
       walkInVehicleId: null,
@@ -439,6 +508,9 @@
         { id: 'org_porsche', name: 'Porsche Burlingame Parts', category: 'OEM Parts Supplier', phone: '(650) 555-0144', domain: 'porscheburlingame.com', account: 'ISS-9940', contact: 'Mark · Wholesale Desk' },
         { id: 'org_ssf', name: 'SSF Imported Auto Parts', category: 'European Wholesale', phone: '(650) 877-0900', domain: 'ssfautoparts.com', account: 'ISS-1102', contact: 'Elena' },
         { id: 'org_f1sublet', name: 'Scuderia Hydraulics', category: 'Specialty Sublet', phone: '(310) 555-0192', domain: 'scuderiahydraulics.com', account: 'NET-30', contact: 'Marco' },
+        { id: 'org_paspeedo', name: 'Palo Alto Speedometer', category: 'Gauge Restoration Sublet', phone: '(650) 323-0243', domain: 'paspeedo.com', account: 'ISS-410', contact: 'Hartmut' },
+        { id: 'org_ppf', name: 'Peninsula Concours Film', category: 'Mobile On-Site PPF / Ceramic', phone: '(650) 440-8810', domain: 'peninsulafilm.com', account: 'On-Site Partner', contact: 'Tyler (Mobile Lead)' },
+        { id: 'org_stickyrx', name: 'Sticky RX Refinishing', category: 'Interior Restoration Sublet', phone: '(888) 412-0990', domain: 'stickyrx.com', account: 'Dealer Tier', contact: 'Paul' },
         { id: 'org_hagerty', name: 'Hagerty Collector Claims', category: 'Collector Insurance', phone: '(800) 922-4050', domain: 'hagerty.com', account: 'Direct Repair', contact: 'Brian Kowalski · Ext 4418' },
         { id: 'org_fidelity', name: 'Fidelity Warranty Services', category: 'Extended Warranty', phone: '(800) 327-5172', domain: 'fidelitywarranty.com', account: 'Contract Claims', contact: 'Authorizations Desk' }
       ],
@@ -463,6 +535,85 @@
           approvedHours: 18.5,
           approvedTotalCents: 782000,
           supplementNote: 'Email condenser bracket teardown photos to claims@hagerty.com referencing HAG-993-8821 for final $630 supplement.'
+        }
+      ],
+
+      subletJobs: [
+        {
+          id: 'sub_360_f1',
+          mode: 'offsite_part',
+          title: 'F1 Electro-Hydraulic Actuator Overhaul & 52-Bar Bench Test',
+          customerId: 'cust_marcus',
+          roId: 'ro_1039',
+          roNumber: '1039',
+          vehicleYmm: '2004 Ferrari 360 Challenge Stradale',
+          vendorName: 'Scuderia Hydraulics',
+          contact: 'Marco',
+          phone: '(310) 555-0192',
+          email: 'service@scuderiahydraulics.com',
+          stage: 'Return Transit',
+          isAttention: false,
+          etaLabel: 'Arrives Tomorrow AM',
+          logistics: 'Outbound: UPS 1Z88412 · Return: UPS 1Z999AA1',
+          costCents: 185000,
+          notes: 'Actuator seal kit replaced and pressure-cycled at 52 bar for 3 hours without leakdown.'
+        },
+        {
+          id: 'sub_993_gauge',
+          mode: 'offsite_part',
+          title: '993 Oil Temp / Pressure Combo Gauge Overhaul & Calibration',
+          customerId: 'cust_elena',
+          roId: 'ro_1044',
+          roNumber: '1044',
+          vehicleYmm: '1996 Porsche 993 Carrera 4S',
+          vendorName: 'Palo Alto Speedometer',
+          contact: 'Hartmut',
+          phone: '(650) 323-0243',
+          email: 'info@paspeedo.com',
+          stage: 'At Vendor · 2d Overdue',
+          isAttention: true,
+          etaLabel: 'Promised Dec 28 (2d overdue)',
+          logistics: 'Hand-delivered by runner · Tag #PAS-4419',
+          costCents: 68000,
+          notes: 'Customer asked to address erratic oil temp needle while front cooler is disassembled.'
+        },
+        {
+          id: 'sub_993_ppf',
+          mode: 'onsite_specialist',
+          title: 'Front Bumper, Lower Valance & Fenders Xpel PPF Wrap',
+          customerId: 'cust_elena',
+          roId: 'ro_1044',
+          roNumber: '1044',
+          vehicleYmm: '1996 Porsche 993 Carrera 4S',
+          vendorName: 'Peninsula Concours Film',
+          contact: 'Tyler (Mobile Installer)',
+          phone: '(650) 440-8810',
+          email: 'tyler@peninsulafilm.com',
+          stage: 'Scheduled On-Site',
+          isAttention: false,
+          etaLabel: 'Fri Jan 2 · 9:30 AM',
+          logistics: 'ISSIMI Bay 2 · Prereq: Fresh bumper valance mounted & washed',
+          costCents: 145000,
+          notes: 'Mobile specialist bringing pre-cut 993 Widebody pattern kit directly to our shop.'
+        },
+        {
+          id: 'sub_488_sticky',
+          mode: 'offsite_part',
+          title: 'HVAC & Steering Wheel Switch Laser-Etched Refinishing',
+          customerId: 'cust_dave_lead',
+          roId: null,
+          roNumber: null,
+          vehicleYmm: '2016 Ferrari 488 GTB',
+          vendorName: 'Sticky RX Refinishing',
+          contact: 'Paul',
+          phone: '(888) 412-0990',
+          email: 'orders@stickyrx.com',
+          stage: 'Quoted (Awaiting Drop-Off)',
+          isAttention: true,
+          etaLabel: '5-business-day turnaround',
+          logistics: 'Quote #SRX-902 · Ship FedEx Priority once car drops off',
+          costCents: 92000,
+          notes: 'Need to relay 5-day turnaround back to Dave to lock in his January appointment.'
         }
       ],
 
@@ -521,6 +672,7 @@
           customerId: null,
           roId: null,
           roNumber: null,
+          subletId: 'sub_360_f1',
           suggestedRoId: 'ro_1039',
           suggestedCustomerId: 'cust_marcus',
           suggestedLabel: 'RO #1039 · 2004 Ferrari 360 Challenge Stradale (Marcus Thorne)',
@@ -642,6 +794,82 @@
           subject: '2018 GT3 clutch slipping on 101',
           needsFollowup: false,
           summary: 'Hi ISSIMI team — noticed RPMs flaring in 4th gear under load merging onto 101 yesterday. Can I bring the GT3 by after Christmas to have you guys inspect it?'
+        },
+        {
+          id: 'evt_sub_360_ship_email',
+          customerId: 'cust_marcus',
+          roId: 'ro_1039',
+          roNumber: '1039',
+          subletId: 'sub_360_f1',
+          scope: 'vendor',
+          channel: 'direct_email',
+          channelLabel: 'Email · service@issimi.com',
+          timeLabel: 'Dec 22, 3:15 PM',
+          actor: 'service@issimi.com -> Scuderia Hydraulics',
+          subject: 'RO #1039 — 2004 360 CS F1 Actuator Rebuild Dispatch',
+          needsFollowup: false,
+          summary: 'Hi Marco — shipped the 360 Challenge Stradale F1 actuator out via UPS #1Z88412 today. Let us know teardown findings and 52-bar pressure test results.'
+        },
+        {
+          id: 'evt_sub_993_gauge_call',
+          customerId: 'cust_elena',
+          roId: 'ro_1044',
+          roNumber: '1044',
+          subletId: 'sub_993_gauge',
+          scope: 'vendor',
+          channel: 'call',
+          channelLabel: 'Outbound Sublet Call · 02:18',
+          timeLabel: 'Dec 24, 11:20 AM',
+          actor: 'Palo Alto Speedometer (Hartmut)',
+          duration: '02:18',
+          caConsentOk: true,
+          legalHold: false,
+          audioDaysLeft: 85,
+          needsFollowup: false,
+          summary: 'Confirmed receipt of 993 combo gauge under tag #PAS-4419 ($680 rebuild & calibration, targeted Dec 28 completion).',
+          bullets: ['Stepper drive gear worn; rebuilding movement and recalibrating temp sender curve.'],
+          utterances: [
+            { speaker: 'internal', ts: '00:04', text: 'Hi Hartmut, calling from ISSIMI on our recorded line to confirm our runner dropped off the 993 oil temp combo gauge.' },
+            { speaker: 'external', ts: '00:12', text: 'Yes, logged under PAS-4419. Should run $680 for overhaul and calibration, shooting for Dec 28.' }
+          ]
+        },
+        {
+          id: 'evt_sub_993_ppf_email',
+          customerId: 'cust_elena',
+          roId: 'ro_1044',
+          roNumber: '1044',
+          subletId: 'sub_993_ppf',
+          scope: 'vendor',
+          channel: 'direct_email',
+          channelLabel: 'Email · service@issimi.com',
+          timeLabel: 'Yesterday, 4:10 PM',
+          actor: 'Tyler (Peninsula Concours Film) -> service@issimi.com',
+          subject: 'Confirmed: 993 C4S Front Clip PPF — Friday 9:30 AM @ ISSIMI',
+          needsFollowup: false,
+          summary: 'Locked you guys in for Friday at 9:30 AM in Bay 2. Bringing plotted 993 C4S front bumper, lower valance, and fender Xpel kit ($1,450 shop rate).'
+        },
+        {
+          id: 'evt_sub_488_sticky_call',
+          customerId: 'cust_dave_lead',
+          roId: null,
+          roNumber: null,
+          subletId: 'sub_488_sticky',
+          scope: 'vendor',
+          channel: 'call',
+          channelLabel: 'Outbound Sublet Call · 01:54',
+          timeLabel: 'Today, 9:40 AM',
+          actor: 'Sticky RX Refinishing (Paul)',
+          duration: '01:54',
+          caConsentOk: true,
+          legalHold: false,
+          audioDaysLeft: 90,
+          needsFollowup: false,
+          summary: '488 GTB HVAC panel + steering switch set dealer cost is $920; current shop turnaround is 5 business days from arrival.',
+          bullets: ['Quote #SRX-902 valid for 30 days.'],
+          utterances: [
+            { speaker: 'internal', ts: '00:03', text: 'Hey Paul, ISSIMI Meccanica calling on our recorded line — checking current turnaround on a 2016 488 GTB HVAC and steering wheel switch kit.' },
+            { speaker: 'external', ts: '00:11', text: 'Right now we are turning 488 kits around in 5 business days flat, $920 dealer tier under SRX-902.' }
+          ]
         }
       ],
 
@@ -741,6 +969,10 @@
         q && (wa.claimNumber.toLowerCase().includes(q) || wa.authCode.toLowerCase().includes(q) || wa.carrier.toLowerCase().includes(q))
       );
 
+      const matchedSublets = state.subletJobs.filter(s =>
+        q && (s.title.toLowerCase().includes(q) || s.vendorName.toLowerCase().includes(q) || s.logistics.toLowerCase().includes(q))
+      );
+
       const matchedOrgs = state.organizations.filter(o =>
         q && (o.name.toLowerCase().includes(q) || o.category.toLowerCase().includes(q) || o.phone.includes(q))
       );
@@ -791,6 +1023,21 @@
                 <div class="text-[12px] text-[#61666B]">Auth ${wa.authCode} · ${wa.adjuster}</div>
               </div>
               <span class="text-[12.5px] font-semibold text-[#18442C]">${fmtMoney(wa.approvedTotalCents)}</span>
+            </button>
+          `;
+        });
+      }
+
+      if (matchedSublets.length > 0) {
+        html += `<div class="px-4 pt-3 pb-1 border-t border-[#EDEDED] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Sublets &amp; On-Site Specialists</div>`;
+        matchedSublets.forEach(s => {
+          html += `
+            <button onclick="openSubletInBoard('${s.id}')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-[13px] font-medium text-[#1F1F1F]">${s.title}</div>
+                <div class="text-[12px] text-[#61666B]">${s.vendorName} · ${s.vehicleYmm}</div>
+              </div>
+              <span class="text-[12px] font-medium text-[#18442C] shrink-0">${s.stage}</span>
             </button>
           `;
         });
@@ -1916,56 +2163,367 @@
     }
 
     // =========================================================================
-    // VIEW 3: SHOP BOARD
+    // VIEW 3: SHOP BOARD (NESTED: WORKSHOP VEHICLES + SUBLETS & SUBCONTRACTORS)
     // =========================================================================
+    function openSubletInBoard(subletId) {
+      state.searchOpen = false;
+      document.getElementById('searchDropdown').classList.add('hidden');
+      state.activeView = 'board';
+      state.boardTab = 'sublets';
+      state.subletFilter = 'all';
+      state.expandedSubletIds[subletId] = true;
+      render();
+    }
+
+    function toggleExpandSublet(subletId) {
+      state.expandedSubletIds[subletId] = !state.expandedSubletIds[subletId];
+      render();
+    }
+
+    function advanceSubletStage(subletId) {
+      const s = state.subletJobs.find(x => x.id === subletId);
+      if (!s) return;
+      const offsiteStages = ['Quoted (Awaiting Drop-Off)', 'Awaiting Ship', 'At Vendor', 'Return Transit', 'Back at ISSIMI'];
+      const onsiteStages  = ['Requested', 'Scheduled On-Site', 'On-Site In Bay', 'Completed'];
+      const pool = s.mode === 'offsite_part' ? offsiteStages : onsiteStages;
+      const curIdx = pool.indexOf(s.stage);
+      s.stage = pool[(curIdx + 1) % pool.length];
+      if (s.stage === 'Back at ISSIMI' || s.stage === 'Completed') {
+        s.isAttention = false;
+      }
+      showToast(`Sublet updated -> ${s.stage}`);
+      render();
+    }
+
+    function openSubletModal(defaultMode) {
+      state.subletModalMode = defaultMode || 'offsite_part';
+      const roSel = document.getElementById('subletRoSelect');
+      roSel.innerHTML = state.customers.map(c => {
+        const ro = c.ros.find(r => r.isOpen);
+        return `<option value="${c.id}">${ro ? 'RO #' + ro.number + ' · ' : 'Pre-RO · '}${c.primaryVehicle} (${c.name})</option>`;
+      }).join('');
+      document.getElementById('subletOrgDatalist').innerHTML = state.organizations.map(o => `<option value="${o.name}"></option>`).join('');
+      document.getElementById('subletVendorInput').value = '';
+      document.getElementById('subletTitleInput').value = '';
+      document.getElementById('subletEtaInput').value = '';
+      document.getElementById('subletCostInput').value = '';
+      document.getElementById('subletLogisticsInput').value = '';
+      document.getElementById('subletNotesInput').value = '';
+      setSubletModalMode(state.subletModalMode);
+      document.getElementById('subletModal').classList.remove('hidden');
+    }
+
+    function setSubletModalMode(mode) {
+      state.subletModalMode = mode;
+      const offBtn = document.getElementById('subletModeOffsiteBtn');
+      const onBtn  = document.getElementById('subletModeOnsiteBtn');
+      if (mode === 'offsite_part') {
+        offBtn.className = 'py-2 rounded-[6px] text-[12.5px] font-semibold cursor-pointer transition bg-white text-[#1F1F1F] shadow-sm';
+        onBtn.className  = 'py-2 rounded-[6px] text-[12.5px] font-medium cursor-pointer transition text-[#61666B] hover:text-[#1F1F1F]';
+        document.getElementById('subletTitleLabel').textContent = 'Component Sent Out & Rebuild Scope';
+        document.getElementById('subletTitleInput').placeholder = 'e.g. 993 Tachometer stepper rebuild & calibration';
+        document.getElementById('subletDateLabel').textContent = 'Promised Return ETA';
+        document.getElementById('subletEtaInput').placeholder = 'e.g. Jan 6';
+        document.getElementById('subletLogisticsLabel').textContent = 'Outbound Carrier / Tracking #';
+        document.getElementById('subletLogisticsInput').placeholder = 'e.g. UPS 1Z88492A... or Runner Drop-off';
+      } else {
+        onBtn.className  = 'py-2 rounded-[6px] text-[12.5px] font-semibold cursor-pointer transition bg-white text-[#1F1F1F] shadow-sm';
+        offBtn.className = 'py-2 rounded-[6px] text-[12.5px] font-medium cursor-pointer transition text-[#61666B] hover:text-[#1F1F1F]';
+        document.getElementById('subletTitleLabel').textContent = 'On-Site Specialized Work Scope';
+        document.getElementById('subletTitleInput').placeholder = 'e.g. Front Clip Xpel PPF Wrap or Concours Leather Dye';
+        document.getElementById('subletDateLabel').textContent = 'Scheduled Bay Date & Time';
+        document.getElementById('subletEtaInput').placeholder = 'e.g. Tue Jan 5 · 10:00 AM';
+        document.getElementById('subletLogisticsLabel').textContent = 'Bay Assignment & Car Readiness Prereq';
+        document.getElementById('subletLogisticsInput').placeholder = 'e.g. Bay 2 · Bumper cured & detailed';
+      }
+    }
+
+    function closeSubletModal() {
+      document.getElementById('subletModal').classList.add('hidden');
+    }
+
+    function submitNewSublet() {
+      const custId = document.getElementById('subletRoSelect').value;
+      const cust = state.customers.find(c => c.id === custId) || state.customers[0];
+      const openRo = cust.ros.find(r => r.isOpen);
+      const vendor = document.getElementById('subletVendorInput').value.trim() || 'Specialty Partner';
+      const title  = document.getElementById('subletTitleInput').value.trim() || 'Specialized Sublet Work';
+      const eta    = document.getElementById('subletEtaInput').value.trim() || 'TBD';
+      const cost   = Number(document.getElementById('subletCostInput').value || 0) * 100;
+      const logist = document.getElementById('subletLogisticsInput').value.trim() || (state.subletModalMode === 'offsite_part' ? 'Awaiting dispatch' : 'ISSIMI Workshop Floor');
+      const notes  = document.getElementById('subletNotesInput').value.trim();
+
+      const matchedOrg = state.organizations.find(o => o.name.toLowerCase() === vendor.toLowerCase());
+      const newId = 'sub_' + Date.now();
+
+      state.subletJobs.unshift({
+        id: newId,
+        mode: state.subletModalMode,
+        title: title,
+        customerId: cust.id,
+        roId: openRo ? openRo.id : null,
+        roNumber: openRo ? openRo.number : null,
+        vehicleYmm: cust.primaryVehicle,
+        vendorName: vendor,
+        contact: matchedOrg ? matchedOrg.contact : 'Service Desk',
+        phone: matchedOrg ? matchedOrg.phone : '(650) 555-0100',
+        email: matchedOrg ? `service@${matchedOrg.domain}` : 'vendor@partner.com',
+        stage: state.subletModalMode === 'offsite_part' ? 'At Vendor' : 'Scheduled On-Site',
+        isAttention: false,
+        etaLabel: eta,
+        logistics: logist,
+        costCents: cost || null,
+        notes: notes
+      });
+
+      state.expandedSubletIds[newId] = true;
+      closeSubletModal();
+      state.activeView = 'board';
+      state.boardTab = 'sublets';
+      showToast('Sublet added to Shop Board tracker.');
+      render();
+    }
+
+    function logQuickSubletNote(subletId) {
+      const input = document.getElementById('subNote_' + subletId);
+      if (!input || !input.value.trim()) return;
+      const s = state.subletJobs.find(x => x.id === subletId);
+      if (!s) return;
+
+      state.events.unshift({
+        id: 'evt_subnote_' + Date.now(),
+        customerId: s.customerId,
+        roId: s.roId,
+        roNumber: s.roNumber,
+        subletId: s.id,
+        scope: 'vendor',
+        channel: 'walk_in',
+        channelLabel: 'Sublet Log · Update',
+        timeLabel: 'Just now',
+        actor: `${s.vendorName} (${s.title})`,
+        needsFollowup: false,
+        summary: input.value.trim()
+      });
+      input.value = '';
+      showToast('Logged update to sublet & Repair Order timeline.');
+      render();
+    }
+
     function renderBoardView() {
       const sorted = [...state.customers].sort((a, b) => b.silenceDays - a.silenceDays);
-      return `
-        <div class="max-w-5xl mx-auto space-y-6">
+      const offsiteCount = state.subletJobs.filter(s => s.mode === 'offsite_part').length;
+      const onsiteCount  = state.subletJobs.filter(s => s.mode === 'onsite_specialist').length;
+      const attentionCount = state.subletJobs.filter(s => s.isAttention).length;
+
+      const headerHtml = `
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#EDEDED]">
           <div>
-            <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">Active Shop Board</h1>
-            <p class="text-[14px] text-[#61666B] mt-1">Open Repair Orders and pre-RO inquiries ordered by days since last client contact.</p>
+            <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">Shop Board</h1>
+            <p class="text-[14px] text-[#61666B] mt-1">Active workshop vehicles, sent-out component rebuilds, and scheduled on-site subcontractors.</p>
           </div>
 
-          <div class="bg-white rounded-[8px] border border-[#EDEDED] overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-[#EDEDED] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">
-                  <th class="py-3.5 px-6">Client</th>
-                  <th class="py-3.5 px-4">Vehicle &amp; RO</th>
-                  <th class="py-3.5 px-4">Workshop Stage</th>
-                  <th class="py-3.5 px-4">Communication Health</th>
-                  <th class="py-3.5 px-6 text-right">Estimate</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#EDEDED] text-[13.5px]">
-                ${sorted.map(c => {
-                  const openRo = c.ros.find(r => r.isOpen);
-                  const dot = c.silenceState === 'overdue' ? 'bg-[#B91C1C]' : c.silenceState === 'attention' ? 'bg-[#A98000]' : 'bg-[#006503]';
+          <!-- Nested Shop Board Switcher: Workshop Vehicles vs Sublets & Subcontractors -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="inline-flex p-1 rounded-full bg-[#EDEDED]/80">
+              <button onclick="state.boardTab='vehicles'; render()" class="px-4 py-1.5 rounded-full text-[12.5px] transition cursor-pointer ${state.boardTab === 'vehicles' ? 'bg-white font-semibold text-[#1F1F1F] shadow-sm' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
+                Workshop Vehicles (${state.customers.length})
+              </button>
+              <button onclick="state.boardTab='sublets'; render()" class="px-4 py-1.5 rounded-full text-[12.5px] transition cursor-pointer flex items-center gap-1.5 ${state.boardTab === 'sublets' ? 'bg-white font-semibold text-[#1F1F1F] shadow-sm' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
+                <span>Sublets &amp; Specialists (${state.subletJobs.length})</span>
+                ${attentionCount > 0 ? `<span class="w-2 h-2 rounded-full bg-[#A98000]"></span>` : ''}
+              </button>
+            </div>
+
+            ${state.boardTab === 'sublets' ? `
+              <button onclick="openSubletModal('offsite_part')" class="px-4 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12.5px] font-medium cursor-pointer">
+                + Track Sublet / Specialist
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      if (state.boardTab === 'vehicles') {
+        return `
+          <div class="max-w-6xl mx-auto space-y-6">
+            ${headerHtml}
+            <div class="bg-white rounded-[8px] border border-[#EDEDED] overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-[#EDEDED] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">
+                    <th class="py-3.5 px-6">Client</th>
+                    <th class="py-3.5 px-4">Vehicle &amp; RO</th>
+                    <th class="py-3.5 px-4">Workshop Stage</th>
+                    <th class="py-3.5 px-4">Active Sublets</th>
+                    <th class="py-3.5 px-4">Client Contact Health</th>
+                    <th class="py-3.5 px-6 text-right">Estimate</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#EDEDED] text-[13.5px]">
+                  ${sorted.map(c => {
+                    const openRo = c.ros.find(r => r.isOpen);
+                    const carSublets = state.subletJobs.filter(s => s.customerId === c.id);
+                    const dot = c.silenceState === 'overdue' ? 'bg-[#B91C1C]' : c.silenceState === 'attention' ? 'bg-[#A98000]' : 'bg-[#006503]';
+                    return `
+                      <tr onclick="openCustomerInWorkspace('${c.id}', 'all')" class="hover:bg-[#FAFAFA] transition cursor-pointer">
+                        <td class="py-4 px-6 font-semibold text-[#1F1F1F]">${c.name}</td>
+                        <td class="py-4 px-4">
+                          <div class="text-[#1F1F1F]">${c.primaryVehicle}</div>
+                          <div class="text-[12px] text-[#61666B]">${openRo ? `RO #${openRo.number}` : 'Pre-RO Lead'}</div>
+                        </td>
+                        <td class="py-4 px-4 text-[#61666B]">${openRo ? openRo.status : 'Awaiting Quote'}</td>
+                        <td class="py-4 px-4">
+                          ${carSublets.length === 0
+                            ? `<span class="text-[12px] text-[#9A9FA5]">—</span>`
+                            : `<button onclick="event.stopPropagation(); openSubletInBoard('${carSublets[0].id}')" class="px-2.5 py-1 rounded-full border ${carSublets.some(s => s.isAttention) ? 'border-[#A98000] text-[#A98000]' : 'border-[#DFDFDF] text-[#1F1F1F]'} hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">
+                                 ${carSublets.length} Sublet${carSublets.length > 1 ? 's' : ''} · ${carSublets[0].stage}
+                               </button>`
+                          }
+                        </td>
+                        <td class="py-4 px-4">
+                          <span class="inline-flex items-center gap-2 text-[13px]">
+                            <span class="w-2 h-2 rounded-full ${dot}"></span>
+                            <span>${c.silenceLabel}</span>
+                          </span>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                          ${openRo
+                            ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(openRo.estCents)}</span>`
+                            : `<span class="text-[#9A9FA5] text-[12px]">—</span>`}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      // NESTED SUBLETS & ON-SITE SUBCONTRACTORS VIEW
+      const visibleSublets = state.subletJobs.filter(s => {
+        if (state.subletFilter === 'offsite_part') return s.mode === 'offsite_part';
+        if (state.subletFilter === 'onsite_specialist') return s.mode === 'onsite_specialist';
+        if (state.subletFilter === 'attention') return s.isAttention;
+        return true;
+      });
+
+      return `
+        <div class="max-w-6xl mx-auto space-y-6">
+          ${headerHtml}
+
+          <!-- Sublet Filter Strip -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              ${[
+                { id: 'all', label: `All Active (${state.subletJobs.length})` },
+                { id: 'offsite_part', label: `Parts Sent Out (${offsiteCount})` },
+                { id: 'onsite_specialist', label: `On-Site Specialists (${onsiteCount})` },
+                { id: 'attention', label: `Overdue / Needs Action (${attentionCount})` }
+              ].map(f => `
+                <button onclick="state.subletFilter='${f.id}'; render()" class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer ${state.subletFilter === f.id ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${f.label}</button>
+              `).join('')}
+            </div>
+            <div class="text-[12px] text-[#61666B]">Click any sublet row to view consolidated calls, emails &amp; tracking</div>
+          </div>
+
+          <!-- Sublets Gallery Sheet -->
+          <div class="bg-white rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+            ${visibleSublets.length === 0
+              ? `<div class="py-14 text-center text-[13.5px] text-[#61666B]">No sublets matching this filter.</div>`
+              : visibleSublets.map(s => {
+                  const isOpen = !!state.expandedSubletIds[s.id];
+                  const cust = state.customers.find(c => c.id === s.customerId);
+                  const linkedComms = state.events.filter(e => e.subletId === s.id);
                   return `
-                    <tr onclick="openCustomerInWorkspace('${c.id}', 'all')" class="hover:bg-[#FAFAFA] transition cursor-pointer">
-                      <td class="py-4 px-6 font-semibold text-[#1F1F1F]">${c.name}</td>
-                      <td class="py-4 px-4">
-                        <div class="text-[#1F1F1F]">${c.primaryVehicle}</div>
-                        <div class="text-[12px] text-[#61666B]">${openRo ? `RO #${openRo.number}` : 'Pre-RO Lead'}</div>
-                      </td>
-                      <td class="py-4 px-4 text-[#61666B]">${openRo ? openRo.status : 'Awaiting Quote'}</td>
-                      <td class="py-4 px-4">
-                        <span class="inline-flex items-center gap-2 text-[13px]">
-                          <span class="w-2 h-2 rounded-full ${dot}"></span>
-                          <span>${c.silenceLabel}</span>
-                        </span>
-                      </td>
-                      <td class="py-4 px-6 text-right">
-                        ${openRo
-                          ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(openRo.estCents)}</span>`
-                          : `<span class="text-[#9A9FA5] text-[12px]">—</span>`}
-                      </td>
-                    </tr>
+                    <div class="transition-colors ${isOpen ? 'bg-[#FAFAFA]/60' : 'hover:bg-[#FAFAFA]'}">
+                      <!-- Summary Row -->
+                      <div onclick="toggleExpandSublet('${s.id}')" class="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer">
+                        <div class="space-y-1.5 max-w-2xl">
+                          <div class="flex flex-wrap items-center gap-2 text-[12px]">
+                            <span class="px-2 py-0.5 rounded bg-[#F2F2F2] text-[#1F1F1F] font-medium">
+                              ${s.mode === 'offsite_part' ? 'Part Sent Out' : 'On-Site Specialist'}
+                            </span>
+                            <span class="font-semibold text-[#18442C]">${s.vendorName}</span>
+                            <span class="text-[#61666B]">· ${s.contact}</span>
+                            <span class="text-[#9A9FA5]">·</span>
+                            <button onclick="event.stopPropagation(); ${cust ? `openCustomerInWorkspace('${cust.id}', 'vendor')` : ''}" class="text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
+                              ${s.vehicleYmm}${s.roNumber ? ` (RO #${s.roNumber})` : ' (Pre-RO)'}
+                            </button>
+                          </div>
+
+                          <div class="text-[15.5px] font-semibold text-[#1F1F1F]">${s.title}</div>
+                          <div class="text-[12.5px] text-[#61666B]">${s.logistics}</div>
+                        </div>
+
+                        <!-- Right Status, ETA, Cost & Thread Count -->
+                        <div class="flex flex-wrap items-center gap-3 shrink-0">
+                          <div class="text-left lg:text-right mr-1">
+                            <div class="inline-flex items-center gap-1.5 text-[13px] font-medium ${s.isAttention ? 'text-[#A98000]' : 'text-[#1F1F1F]'}">
+                              ${s.isAttention ? `<span class="w-2 h-2 rounded-full bg-[#A98000]"></span>` : ''}
+                              <span>${s.etaLabel}</span>
+                            </div>
+                            <div class="text-[12px] text-[#61666B]">${linkedComms.length} consolidated comm${linkedComms.length === 1 ? '' : 's'} ${isOpen ? '▾' : '▸'}</div>
+                          </div>
+
+                          <button onclick="event.stopPropagation(); advanceSubletStage('${s.id}')" title="Click to advance stage" class="px-3 py-1 rounded-full text-[12px] font-semibold border transition cursor-pointer ${s.isAttention ? 'border-[#A98000] text-[#A98000] bg-white' : 'border-[#1F1F1F] text-[#1F1F1F] bg-white hover:bg-[#1F1F1F] hover:text-white'}">
+                            ${s.stage} &circlearrowright;
+                          </button>
+
+                          ${s.costCents ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(s.costCents)}</span>` : ''}
+                        </div>
+                      </div>
+
+                      <!-- Expanded Consolidated Communications & Logistics Drawer -->
+                      ${isOpen ? `
+                        <div class="px-5 sm:px-6 pb-6 pt-2 border-t border-[#EDEDED] space-y-4">
+                          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                            <div class="text-[12.5px] text-[#33363A]">
+                              ${s.notes ? `<span class="text-[#61666B]">Scope Note:</span> ${s.notes}` : ''}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <button onclick="dialHandset('${s.vendorName} (${s.contact})', '${s.phone}', 'Sublet: ${s.title}')" class="px-3.5 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">
+                                Call ${s.contact.split(' ')[0]} · ${s.phone}
+                              </button>
+                              <button onclick="openEmailModal('${s.customerId || 'cust_chris'}', '${s.email}', 'ISSIMI Sublet — ${s.vehicleYmm} (${s.title})', '', '${s.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                                Email via service@issimi.com
+                              </button>
+                              ${cust ? `
+                                <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                                  Draft Client SMS Update
+                                </button>
+                              ` : ''}
+                            </div>
+                          </div>
+
+                          <!-- Consolidated Calls & Emails for This Specific Sublet -->
+                          <div class="bg-white rounded-[8px] border border-[#EDEDED] p-4 space-y-3">
+                            <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">
+                              Consolidated Sublet Communications (${linkedComms.length})
+                            </div>
+
+                            ${linkedComms.length === 0
+                              ? `<div class="text-[13px] text-[#61666B] py-2">No calls or emails attached to this sublet yet.</div>`
+                              : `<div class="divide-y divide-[#EDEDED]">
+                                  ${linkedComms.map(ev => renderEditorialEvent(ev, cust || state.customers[0])).join('')}
+                                </div>`
+                            }
+
+                            <!-- Quick Inline Tracking / Status Note Logger -->
+                            <div class="pt-3 border-t border-[#EDEDED] flex items-center gap-2">
+                              <input id="subNote_${s.id}" type="text" placeholder="Log tracking #, bench-test update, or bay schedule note..." onkeydown="if(event.key==='Enter') logQuickSubletNote('${s.id}')" class="flex-1 bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[12.5px]" />
+                              <button onclick="logQuickSubletNote('${s.id}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer shrink-0">
+                                Log Update
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ` : ''}
+                    </div>
                   `;
-                }).join('')}
-              </tbody>
-            </table>
+                }).join('')
+            }
           </div>
         </div>
       `;
@@ -2266,9 +2824,10 @@
       showToast('Walk-in saved to timeline.');
     }
 
-    function openEmailModal(custId, toAddr, subj, prefillBody) {
+    function openEmailModal(custId, toAddr, subj, prefillBody, subletId) {
       window.__emailTargetCustId = custId;
       window.__emailTargetAddr = toAddr;
+      window.__emailTargetSubletId = subletId || null;
       document.getElementById('emailModalSub').textContent = `service@issimi.com  ->  ${toAddr}`;
       document.getElementById('emailSubject').value = subj || 'ISSIMI Meccanica Update';
       document.getElementById('emailBody').value = prefillBody || '';
@@ -2291,6 +2850,7 @@
 
     function submitEmail() {
       const custId = window.__emailTargetCustId || state.selectedCustomerId;
+      const subletId = window.__emailTargetSubletId || null;
       const subj = document.getElementById('emailSubject').value.trim();
       const body = document.getElementById('emailBody').value.trim();
       if (!body) return;
@@ -2302,7 +2862,8 @@
         customerId: custId,
         roId: openRo ? openRo.id : null,
         roNumber: openRo ? openRo.number : null,
-        scope: 'customer',
+        subletId: subletId,
+        scope: subletId ? 'vendor' : 'customer',
         channel: 'direct_email',
         channelLabel: 'Email · service@issimi.com',
         timeLabel: 'Just now',
@@ -2313,7 +2874,12 @@
       });
 
       closeEmailModal();
-      openCustomerInWorkspace(custId, 'all');
+      if (subletId && state.activeView === 'board') {
+        state.expandedSubletIds[subletId] = true;
+        render();
+      } else {
+        openCustomerInWorkspace(custId, subletId ? 'vendor' : 'all');
+      }
       showToast('Sent from service@issimi.com.');
     }
 

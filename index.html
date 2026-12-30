@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>ISSIMI Meccanica — Service &amp; Voice Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Allura&family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Avenir Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: #F8F8F8;
+      color: #1F1F1F;
+    }
+    .meccanica-script {
+      font-family: 'Allura', 'Snell Roundhand', 'Brush Script MT', 'Segoe Script', Georgia, cursive;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[#F8F8F8] text-[#1F1F1F] antialiased m-0 p-0 selection:bg-[#18442C] selection:text-white">
+  <div id="app" class="min-h-screen flex flex-col" onclick="closeSearchDropdownOnOutsideClick(event)">
+
+    <!-- STRICT TWO-ROW GLOBAL HEADER (Always stays 2 distinct rows across ALL screen widths) -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#EDEDED]">
+
+      <!-- ROW 1: Brand Lockup + Large Auto-Complete Omni-Search + Primary Walk-In CTA -->
+      <div class="max-w-[1520px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3 sm:gap-6">
+
+        <!-- Brand Lockup -->
+        <button onclick="switchView('desk')" class="flex flex-col items-start leading-none cursor-pointer shrink-0 text-left">
+          <span class="text-[14px] font-medium tracking-[0.34em] text-[#006503] uppercase">/ S S I M \</span>
+          <span class="meccanica-script text-[18px] text-[#D81B7A] -mt-0.5 ml-2 italic font-normal">Meccanica</span>
+        </button>
+
+        <!-- Large Omni-Search Bar with Tooltip Prompt & Live Auto-Complete Dropdown -->
+        <div id="searchContainer" class="relative flex-1 max-w-2xl">
+          <div class="flex items-center bg-[#F8F8F8] focus-within:bg-white border border-[#DFDFDF] focus-within:border-[#1F1F1F] transition-colors rounded-full px-4 py-2">
+            <svg class="w-4 h-4 text-[#61666B] mr-2.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M20 20l-3.5-3.5"></path>
+            </svg>
+            <input
+              id="globalSearch"
+              type="text"
+              autocomplete="off"
+              placeholder="Search client, phone, vehicle, VIN, RO #, part #, or supplier..."
+              class="bg-transparent text-[13.5px] text-[#1F1F1F] placeholder-[#9A9FA5] outline-none w-full"
+              onfocus="openSearchDropdown()"
+              oninput="handleSearchInput(this.value)"
+            />
+            <!-- Tooltip Trigger Pill -->
+            <div class="relative group shrink-0 ml-2 flex items-center gap-1.5">
+              <span class="hidden sm:inline-block px-2 py-0.5 rounded bg-[#EDEDED] text-[#61666B] text-[11px] font-mono">/</span>
+              <span class="w-5 h-5 rounded-full border border-[#DFDFDF] text-[#61666B] hover:border-[#1F1F1F] hover:text-[#1F1F1F] inline-flex items-center justify-center text-[11px] font-semibold cursor-help">?</span>
+              <!-- Hover Tooltip Prompt -->
+              <div class="hidden group-hover:block absolute right-0 top-7 w-80 p-3.5 rounded-[8px] bg-[#1F1F1F] text-white text-[12px] leading-relaxed shadow-xl z-50 pointer-events-none">
+                <div class="font-semibold text-white mb-1">Unified Search Syntax</div>
+                <div class="text-white/80">Type any fragment across all shop channels:</div>
+                <div class="mt-1.5 space-y-0.5 text-white/70 font-mono text-[11px]">
+                  <div>· Client / Phone: "Miller" or "483-0199"</div>
+                  <div>· RO or VIN: "1048" or "175000"</div>
+                  <div>· Part or Claim: "9GT-141" or "HAG-993"</div>
+                  <div>· Supplier: "Porsche" or "Hagerty"</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto-Complete & Quick-Jump Dropdown -->
+          <div id="searchDropdown" class="hidden absolute left-0 right-0 top-12 bg-white border border-[#DFDFDF] rounded-[8px] shadow-2xl overflow-hidden z-40 max-h-[420px] overflow-y-auto"></div>
+        </div>
+
+        <!-- Primary Action CTA -->
+        <button onclick="openWalkInModal()" class="bg-[#006503] hover:opacity-85 transition-opacity text-white text-[13px] font-medium tracking-[0.02em] px-4 py-2 rounded-[6.4px] cursor-pointer whitespace-nowrap shrink-0">
+          + Log Walk-In
+        </button>
+      </div>
+
+      <!-- ROW 2: Dedicated Navigation Row (Always stays on Row 2 regardless of screen width) -->
+      <div class="border-t border-[#EDEDED] bg-white">
+        <nav id="primaryNav" class="max-w-[1520px] mx-auto px-4 sm:px-8 flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar"></nav>
+      </div>
+
+      <!-- LIVE CALL BAR (Sleek #183029 ISSIMI Pine Strip — Appears during active/ringing call) -->
+      <div id="liveCallBar" class="hidden bg-[#183029] text-white border-t border-white/10"></div>
+    </header>
+
+    <!-- MAIN WORKSPACE CANVAS -->
+    <main id="mainContent" class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-8"></main>
+
+    <!-- FLOATING PROTOTYPE SIMULATOR PILL -->
+    <div class="fixed bottom-4 left-4 z-30 flex items-center gap-1.5 bg-[#1F1F1F] text-white px-3.5 py-1.5 rounded-full shadow-lg text-xs">
+      <span class="text-[#C0C0C0] pr-1">Demo Call:</span>
+      <button onclick="triggerSimulatedCall('customer')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer">Ring Client</button>
+      <button onclick="triggerSimulatedCall('vendor')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer">Ring Supplier</button>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastBar" class="hidden fixed bottom-4 right-4 z-50 max-w-md bg-[#1F1F1F] text-white px-4 py-3 rounded-[8px] shadow-xl text-[13px] leading-snug"></div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: POST-CALL WRAP-UP & FILING POPUP (Auto-opens on call end!)   -->
+    <!-- ===================================================================== -->
+    <div id="postCallModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+      <div class="bg-white rounded-[8px] border border-[#EDEDED] w-full max-w-xl p-6 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between border-b border-[#EDEDED] pb-3.5">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#006503]"></span>
+              <span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#006503]">Call Ended · Verify &amp; File</span>
+            </div>
+            <h3 id="wrapModalTitle" class="text-[20px] font-light text-[#1F1F1F] mt-1"></h3>
+            <p id="wrapModalMeta" class="text-[12.5px] text-[#61666B] mt-0.5"></p>
+          </div>
+          <button onclick="closePostCallModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div class="space-y-4 text-[13px]">
+          <!-- Row: Call Classification + Linked Client / RO -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Call Type / Extraction Schema</label>
+              <select id="wrapCallType" onchange="renderWrapDynamicFields()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]">
+                <option value="customer_service">Client Service Call</option>
+                <option value="vendor_quote">Supplier / Sublet Quote</option>
+                <option value="insurance_auth">Insurance / Warranty Auth</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Attach to Repair Order / Client</label>
+              <select id="wrapRoSelect" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]"></select>
+            </div>
+          </div>
+
+          <!-- AI Extracted Summary (Editable) -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">AI Call Summary &amp; Counter Notes (Editable)</label>
+            <textarea id="wrapSummary" rows="3" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] leading-relaxed"></textarea>
+          </div>
+
+          <!-- Dynamic Structured Fields (Supplier Quote OR Insurance Auth) -->
+          <div id="wrapDynamicFields"></div>
+
+          <!-- Follow-Up & Retention Checkboxes -->
+          <div class="pt-1 space-y-2.5 border-t border-[#EDEDED]">
+            <label class="flex items-center gap-2.5 cursor-pointer pt-2">
+              <input id="wrapFollowup" type="checkbox" onchange="document.getElementById('wrapFollowupRow').classList.toggle('hidden', !this.checked)" class="accent-[#006503] w-4 h-4" />
+              <span>Keep open in <strong>Triage Follow-Ups</strong></span>
+            </label>
+            <div id="wrapFollowupRow" class="hidden pl-6">
+              <input id="wrapFollowupReason" type="text" placeholder="Next step (e.g. Call client for approval before 3 PM cutoff)..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[12.5px]" />
+            </div>
+
+            <label class="flex items-center gap-2.5 cursor-pointer">
+              <input id="wrapLegalHold" type="checkbox" class="accent-[#006503] w-4 h-4" />
+              <span class="text-[#61666B]">Pin recording past 90-day audio purge (<strong class="text-[#1F1F1F] font-medium">Legal / Authorization Hold</strong>)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3.5 border-t border-[#EDEDED]">
+          <button onclick="savePostCallWrapUp(true)" class="px-4 py-2 rounded-full border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white transition text-[12.5px] font-semibold cursor-pointer">
+            File &amp; Draft Client SMS
+          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="closePostCallModal()" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12.5px] font-medium cursor-pointer">Skip</button>
+            <button onclick="savePostCallWrapUp(false)" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Confirm &amp; File Call</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: DRAFT SHOPMONKEY SMS (Copy + Deep-Link to Shopmonkey RO)     -->
+    <!-- ===================================================================== -->
+    <div id="smsModal" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+      <div class="bg-white rounded-[8px] border border-[#EDEDED] w-full max-w-lg p-6 space-y-5 shadow-2xl">
+        <div class="flex items-start justify-between">
+          <div>
+            <h3 class="text-[20px] font-light text-[#1F1F1F]">Draft Shopmonkey Text</h3>
+            <p id="smsModalSub" class="text-[13px] text-[#61666B] mt-0.5"></p>
+          </div>
+          <button onclick="closeSmsModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">SMS Draft</span>
+            <button onclick="regenerateAiSmsDraft()" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">Regenerate from RO Context</button>
+          </div>
+          <textarea id="smsBody" rows="4" oninput="updateSmsCharCount()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#1F1F1F]"></textarea>
+          <div class="flex items-center justify-between text-[12px] text-[#61666B]">
+            <span>Sends via Shopmonkey's 10DLC number · Auto-mirrors back via webhook</span>
+            <span id="smsCharCount" class="font-mono">0 chars</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#EDEDED]">
+          <button onclick="copySmsDraft(false)" class="px-4 py-2 rounded-full border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white transition text-[12.5px] font-semibold cursor-pointer">
+            Copy Text Only
+          </button>
+          <button onclick="copySmsDraft(true)" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">
+            Copy &amp; Open Shopmonkey RO &nearr;
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: WALK-IN QUICK-LOG                                            -->
+    <!-- ===================================================================== -->
+    <div id="walkInModal" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+      <div class="bg-white rounded-[8px] border border-[#EDEDED] w-full max-w-md p-6 space-y-5 shadow-2xl">
+        <div class="flex items-start justify-between">
+          <div>
+            <h3 class="text-[20px] font-light text-[#1F1F1F]">Log Counter Walk-In</h3>
+            <p class="text-[13px] text-[#61666B] mt-0.5">Appends directly to client &amp; RO timeline</p>
+          </div>
+          <button onclick="closeWalkInModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Client</label>
+            <select id="walkInCustomer" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]"></select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Visit Type</label>
+            <div id="walkInChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Notes</label>
+            <textarea id="walkInNotes" rows="3" placeholder="Keys or parts dropped off, spoken estimate, requested completion date..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]"></textarea>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-[13px] text-[#1F1F1F] cursor-pointer pt-1">
+            <input id="walkInFollowup" type="checkbox" class="accent-[#006503] w-4 h-4" />
+            <span>Keep open in Triage for follow-up</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EDEDED]">
+          <button onclick="closeWalkInModal()" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
+          <button onclick="submitWalkIn()" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Save Entry</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: EMAIL COMPOSER (service@issimi.com)                          -->
+    <!-- ===================================================================== -->
+    <div id="emailModal" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+      <div class="bg-white rounded-[8px] border border-[#EDEDED] w-full max-w-lg p-6 space-y-5 shadow-2xl">
+        <div class="flex items-start justify-between">
+          <div>
+            <h3 class="text-[20px] font-light text-[#1F1F1F]">Compose Email</h3>
+            <p id="emailModalSub" class="text-[13px] text-[#61666B] mt-0.5"></p>
+          </div>
+          <button onclick="closeEmailModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Subject</label>
+            <input id="emailSubject" type="text" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Message</label>
+            <textarea id="emailBody" rows="6" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2.5 text-[13px] leading-relaxed text-[#1F1F1F]"></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EDEDED]">
+          <button onclick="closeEmailModal()" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
+          <button onclick="submitEmail()" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Send via service@issimi.com</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE — ISSIMI MECCANICA (952 BRANSTEN RD, SAN CARLOS)
+    // =========================================================================
+    const state = {
+      activeView: 'desk', // Default unified idle landing page!
+      triageFilter: 'followup',
+      selectedCustomerId: 'cust_chris',
+      selectedRoFilter: 'all',
+      timelineScope: 'all',
+      rightDrawerTab: 'briefing',
+      mobilePane: 'timeline',
+      expandedEventIds: {},
+      walkInSelectedChip: 'Drop-Off',
+      searchQuery: '',
+      searchOpen: false,
+      liveCall: null,
+      liveCallTimerId: null,
+      pendingWrapCall: null,
+
+      customers: [
+        {
+          id: 'cust_chris',
+          name: 'Chris Miller',
+          status: 'active',
+          shopmonkeyId: 'SM-88412',
+          primaryVehicle: '2018 Porsche 911 GT3',
+          phones: [{ label: 'Mobile', value: '(650) 483-0199' }],
+          emails: [{ label: 'Personal', value: 'cmiller@gmail.com' }],
+          silenceDays: 0,
+          silenceLabel: 'Awaiting ETA Reply (2h)',
+          silenceState: 'attention',
+          vehicles: [
+            { id: 'veh_gt3', ymm: '2018 Porsche 911 GT3', vin: 'WP0AC2A99JS175000', spec: 'Chalk · 18,420 mi' },
+            { id: 'veh_cayenne', ymm: '2021 Porsche Cayenne GTS', vin: 'WP1AG2AY8MDA29104', spec: 'Quartzite Grey · 34,900 mi' }
+          ],
+          ros: [
+            { id: 'ro_1048', number: '1048', ymm: '2018 Porsche 911 GT3', status: 'Waiting on Parts', isOpen: true, authCents: 60000, estCents: 584000 },
+            { id: 'ro_982', number: '982', ymm: '2018 Porsche 911 GT3', status: 'Completed · Aug 2026', isOpen: false, authCents: 195000, estCents: 195000 }
+          ],
+          briefing: 'GT3 dropped off Dec 26 for high-RPM 4th-gear clutch slip ($600 tear-down pre-approved). Tech confirmed pressure plate wear and hot-spotted dual-mass flywheel. Porsche Burlingame has the clutch kit on the shelf ($1,420 wholesale) and OEM flywheel 2 days out from Ontario PDC ($1,890 wholesale, 3:00 PM cutoff). Chris texted at 11:02 AM asking for parts ETA before next weekend.'
+        },
+        {
+          id: 'cust_elena',
+          name: 'Elena Vance',
+          status: 'active',
+          shopmonkeyId: 'SM-77201',
+          primaryVehicle: '1996 Porsche 993 Carrera 4S',
+          phones: [
+            { label: 'Mobile', value: '(650) 712-4410' },
+            { label: 'David Vance', value: '(650) 712-4499' }
+          ],
+          emails: [{ label: 'Office', value: 'elena.vance@vcpartners.com' }],
+          silenceDays: 1,
+          silenceLabel: 'Updated Yesterday',
+          silenceState: 'healthy',
+          vehicles: [
+            { id: 'veh_993', ymm: '1996 Porsche 993 Carrera 4S', vin: 'WP0AA2996TS321408', spec: 'Arena Red · 61,205 mi' },
+            { id: 'veh_e63', ymm: '2020 Mercedes-AMG E63 S Wagon', vin: 'WDDZH8KB2LA719200', spec: 'Selenite Grey · 28,110 mi' }
+          ],
+          ros: [
+            { id: 'ro_1044', number: '1044', ymm: '1996 Porsche 993 C4S', status: 'Insurance Approved', isOpen: true, authCents: 782000, estCents: 845000 }
+          ],
+          briefing: '993 C4S sustained road-debris damage to right-front oil cooler, fan housing, and front valance. Hagerty adjuster Brian Kowalski approved ISSIMI $245/hr specialty labor rate (18.5 hrs) and OEM Porsche Classic parts up to $7,820 under AUTH-77419. Send two photos of the AC condenser bracket to claims@hagerty.com to clear the remaining $630 supplement.'
+        },
+        {
+          id: 'cust_dave_lead',
+          name: 'Dave (Pre-RO Inquiry)',
+          status: 'provisional_lead',
+          shopmonkeyId: null,
+          primaryVehicle: '2016 Ferrari 488 GTB',
+          phones: [{ label: 'Mobile', value: '(650) 555-9876' }],
+          emails: [{ label: 'Email', value: 'dave.k@bayarea.io' }],
+          silenceDays: 0,
+          silenceLabel: 'Callback Promised Today',
+          silenceState: 'attention',
+          vehicles: [
+            { id: 'veh_488', ymm: '2016 Ferrari 488 GTB', vin: 'Pre-RO Lead (Unverified)', spec: 'Rosso Corsa · ~14,000 mi' }
+          ],
+          ros: [],
+          briefing: 'Provisional Pre-RO profile created automatically from inbound phone call. Owns a 2016 Ferrari 488 GTB in Belmont; verbally quoted ~$1,650 for annual fluid service and inspection. Waiting on callback this afternoon with sticky interior HVAC switch refinishing turnaround time to schedule January drop-off.'
+        },
+        {
+          id: 'cust_marcus',
+          name: 'Marcus Thorne',
+          status: 'active',
+          shopmonkeyId: 'SM-61049',
+          primaryVehicle: '2004 Ferrari 360 Challenge Stradale',
+          phones: [{ label: 'Mobile', value: '(415) 890-3312' }],
+          emails: [{ label: 'Office', value: 'mthorne@thornecapital.com' }],
+          silenceDays: 5,
+          silenceLabel: '5 Days Since Outbound Update',
+          silenceState: 'overdue',
+          vehicles: [
+            { id: 'veh_360cs', ymm: '2004 Ferrari 360 Challenge Stradale', vin: 'ZFFDT57A140136882', spec: 'Giallo Modena · 9,840 mi' }
+          ],
+          ros: [
+            { id: 'ro_1039', number: '1039', ymm: '2004 Ferrari 360 CS', status: 'Sublet Hydraulic Rebuild', isOpen: true, authCents: 420000, estCents: 420000 }
+          ],
+          briefing: '360 Challenge Stradale F1 hydraulic actuator shipped to Scuderia Hydraulics on Dec 22. No outbound call, text, or email sent to Marcus in 5 days. Sublet called back at 11:45 AM confirming 52-bar bench test passed and overnight return tracking—attach sublet call and text Marcus an update.'
+        }
+      ],
+
+      organizations: [
+        { id: 'org_porsche', name: 'Porsche Burlingame Parts', category: 'OEM Parts Supplier', phone: '(650) 555-0144', domain: 'porscheburlingame.com', account: 'ISS-9940', contact: 'Mark · Wholesale Desk' },
+        { id: 'org_ssf', name: 'SSF Imported Auto Parts', category: 'European Wholesale', phone: '(650) 877-0900', domain: 'ssfautoparts.com', account: 'ISS-1102', contact: 'Elena' },
+        { id: 'org_f1sublet', name: 'Scuderia Hydraulics', category: 'Specialty Sublet', phone: '(310) 555-0192', domain: 'scuderiahydraulics.com', account: 'NET-30', contact: 'Marco' },
+        { id: 'org_hagerty', name: 'Hagerty Collector Claims', category: 'Collector Insurance', phone: '(800) 922-4050', domain: 'hagerty.com', account: 'Direct Repair', contact: 'Brian Kowalski · Ext 4418' },
+        { id: 'org_fidelity', name: 'Fidelity Warranty Services', category: 'Extended Warranty', phone: '(800) 327-5172', domain: 'fidelitywarranty.com', account: 'Contract Claims', contact: 'Authorizations Desk' }
+      ],
+
+      vendorQuotes: [
+        { id: 'vq_1', roId: 'ro_1048', customerId: 'cust_chris', vendorName: 'Porsche Burlingame', rep: 'Mark', ref: 'Q-88412', partNumber: '9GT-141-015-A', description: 'OEM GT3 Clutch Kit', costCents: 142000, listCents: 198500, eta: 'In stock locally', status: 'selected' },
+        { id: 'vq_2', roId: 'ro_1048', customerId: 'cust_chris', vendorName: 'Porsche Burlingame', rep: 'Mark', ref: 'Q-88412', partNumber: '9A1-102-039-51', description: 'OEM Dual-Mass Flywheel', costCents: 189000, listCents: 261000, eta: '2 days · Ontario PDC (3 PM cutoff)', status: 'selected' },
+        { id: 'vq_3', roId: 'ro_1048', customerId: 'cust_chris', vendorName: 'SSF Imported Parts', rep: 'Elena', ref: 'SSF-441', partNumber: '9A1-102-039-51-OE', description: 'OE-Supplier Dual-Mass Flywheel', costCents: 169500, listCents: 249000, eta: 'Backordered 3+ weeks', status: 'declined' },
+        { id: 'vq_4', roId: 'ro_1044', customerId: 'cust_elena', vendorName: 'Porsche Burlingame', rep: 'Mark', ref: 'Q-88390', partNumber: '993-207-235-04', description: '993 Right Front Oil Cooler', costCents: 164000, listCents: 228000, eta: '3 days · Porsche Classic Atlanta', status: 'ordered' }
+      ],
+
+      warrantyAuths: [
+        {
+          id: 'wa_1',
+          roId: 'ro_1044',
+          customerId: 'cust_elena',
+          carrier: 'Hagerty Collector Claims',
+          adjuster: 'Brian Kowalski · Ext 4418',
+          claimNumber: 'HAG-993-8821',
+          authCode: 'AUTH-77419',
+          laborRateCents: 24500,
+          approvedHours: 18.5,
+          approvedTotalCents: 782000,
+          supplementNote: 'Email condenser bracket teardown photos to claims@hagerty.com referencing HAG-993-8821 for final $630 supplement.'
+        }
+      ],
+
+      events: [
+        {
+          id: 'evt_porsche_call',
+          customerId: 'cust_chris',
+          roId: 'ro_1048',
+          roNumber: '1048',
+          scope: 'vendor',
+          channel: 'call',
+          channelLabel: 'Outbound Vendor Call · 03:14',
+          timeLabel: 'Today, 2:15 PM',
+          actor: 'Porsche Burlingame Parts (Mark)',
+          duration: '03:14',
+          caConsentOk: true,
+          legalHold: false,
+          audioDaysLeft: 90,
+          needsFollowup: true,
+          followupReason: 'Confirm client approval before 3:00 PM Ontario PDC freight cutoff',
+          summary: 'Clutch kit 9GT-141-015-A in stock locally ($1,420 wholesale). OEM dual-mass flywheel is 2 business days out from Ontario PDC ($1,890 wholesale) under quote Q-88412.',
+          bullets: [
+            'Clutch kit on shelf in Burlingame: $1,420 cost / $1,985 list.',
+            'Flywheel in Ontario PDC: $1,890 cost / $2,610 list (2-day transfer if ordered before 3 PM).'
+          ],
+          utterances: [
+            { speaker: 'internal', ts: '00:03', text: 'Hey Mark, calling from ISSIMI Meccanica on our recorded line — quick availability check on an 18 GT3, last six 175000.' },
+            { speaker: 'external', ts: '00:11', text: 'Got that VIN up. Looking at clutch and dual-mass flywheel?' },
+            { speaker: 'external', ts: '00:24', text: 'Clutch kit 9GT-141-015-A is upstairs on the shelf at $1,420 cost. Flywheel 9A1-102-039-51 is in Ontario PDC, $1,890 cost, two days if you let me know by 3 PM. Saved on Q-88412.' }
+          ]
+        },
+        {
+          id: 'evt_ssf_call',
+          customerId: 'cust_chris',
+          roId: 'ro_1048',
+          roNumber: '1048',
+          scope: 'vendor',
+          channel: 'call',
+          channelLabel: 'Outbound Vendor Call · 01:48',
+          timeLabel: 'Today, 2:28 PM',
+          actor: 'SSF Imported Auto Parts (Elena)',
+          duration: '01:48',
+          caConsentOk: true,
+          legalHold: false,
+          audioDaysLeft: 90,
+          needsFollowup: false,
+          summary: 'Checked OE-supplier flywheel alternative ($1,695 wholesale) — on national backorder 3+ weeks from Germany.',
+          bullets: ['Zero stock in South San Francisco or Reno; dealer OEM transfer is only viable path.'],
+          utterances: [
+            { speaker: 'internal', ts: '00:02', text: 'Hi Elena, calling from ISSIMI on our recorded line to check stock on 9A1-102-039-51.' },
+            { speaker: 'external', ts: '00:10', text: 'Zero in SSF and zero in Reno — showing a three-week wait from Germany right now at $1,695.' }
+          ]
+        },
+        {
+          id: 'evt_unlinked_sublet',
+          customerId: null,
+          roId: null,
+          roNumber: null,
+          suggestedRoId: 'ro_1039',
+          suggestedCustomerId: 'cust_marcus',
+          suggestedLabel: 'RO #1039 · 2004 Ferrari 360 Challenge Stradale (Marcus Thorne)',
+          scope: 'vendor',
+          channel: 'call',
+          channelLabel: 'Inbound Sublet Call · 02:05',
+          timeLabel: 'Today, 11:45 AM',
+          actor: 'Scuderia Hydraulics (Marco)',
+          duration: '02:05',
+          caConsentOk: true,
+          legalHold: false,
+          audioDaysLeft: 90,
+          needsFollowup: false,
+          summary: '360 Challenge Stradale F1 hydraulic actuator passed 52-bar bench test ($1,850 sublet rebuild); shipping overnight via UPS #1Z999AA1.',
+          bullets: ['Transcript matched "360 Challenge Stradale F1 actuator" to Open RO #1039.'],
+          utterances: [
+            { speaker: 'external', ts: '00:05', text: 'Marco at Scuderia Hydraulics — finished bench-testing that 360 Challenge Stradale F1 actuator, holds 52 bar clean. Overnighting it back today.' }
+          ]
+        },
+        {
+          id: 'evt_chris_sms_in',
+          customerId: 'cust_chris',
+          roId: 'ro_1048',
+          roNumber: '1048',
+          scope: 'customer',
+          channel: 'shopmonkey_sms',
+          channelLabel: 'Shopmonkey SMS · Inbound',
+          timeLabel: 'Today, 11:02 AM',
+          actor: 'Chris Miller',
+          needsFollowup: true,
+          followupReason: 'Text client parts ETA & $5,840 installed total',
+          summary: 'Thanks! Any word on flywheel ETA yet? Hoping to make the Alice\'s Restaurant drive next weekend.'
+        },
+        {
+          id: 'evt_hagerty_call',
+          customerId: 'cust_elena',
+          roId: 'ro_1044',
+          roNumber: '1044',
+          scope: 'insurance',
+          channel: 'call',
+          channelLabel: 'Inbound Insurance Call · 06:12',
+          timeLabel: 'Today, 10:40 AM',
+          actor: 'Hagerty Collector Claims (Brian Kowalski)',
+          duration: '06:12',
+          caConsentOk: true,
+          legalHold: true,
+          audioDaysLeft: 90,
+          needsFollowup: true,
+          followupReason: 'Send condenser bracket photos to claims@hagerty.com (HAG-993-8821)',
+          summary: 'Approved full $245/hr specialty labor rate (18.5 hrs) and OEM Porsche Classic oil cooler assembly up to $7,820 under authorization code AUTH-77419.',
+          bullets: [
+            'Full $245/hr collector rate approved without adjustment.',
+            'Email 2 photos of AC condenser mount to claims@hagerty.com for remaining $630 supplement.'
+          ],
+          utterances: [
+            { speaker: 'external', ts: '00:08', text: 'Hi, Brian Kowalski at Hagerty Claims calling on Elena Vance\'s 1996 993 C4S, claim HAG-993-8821.' },
+            { speaker: 'external', ts: '00:25', text: 'Signed off at $245 an hour for 18.5 hours and OEM parts totaling $7,820 under AUTH-77419.' }
+          ]
+        },
+        {
+          id: 'evt_chris_sms_out',
+          customerId: 'cust_chris',
+          roId: 'ro_1048',
+          roNumber: '1048',
+          scope: 'customer',
+          channel: 'shopmonkey_sms',
+          channelLabel: 'Shopmonkey SMS · Outbound',
+          timeLabel: 'Today, 9:30 AM',
+          actor: 'ISSIMI Service',
+          needsFollowup: false,
+          summary: 'Morning Chris — finished tear-down inspection on the GT3. Confirmed pressure plate wear and hot spots on the dual-mass flywheel. Checking OEM parts availability now.'
+        },
+        {
+          id: 'evt_dave_call',
+          customerId: 'cust_dave_lead',
+          roId: null,
+          roNumber: null,
+          scope: 'customer',
+          channel: 'call',
+          channelLabel: 'Inbound Inquiry Call · 03:42',
+          timeLabel: 'Today, 9:12 AM',
+          actor: 'Dave · (650) 555-9876',
+          duration: '03:42',
+          caConsentOk: true,
+          legalHold: false,
+          audioDaysLeft: 90,
+          needsFollowup: true,
+          followupReason: 'Call back with sticky interior switch refinishing turnaround & price',
+          summary: 'New inquiry on a 2016 Ferrari 488 GTB in Belmont. Quoted ~$1,650 for annual fluid service; promised afternoon callback with sublet timing on sticky climate buttons.',
+          bullets: ['Extracted vehicle: 2016 Ferrari 488 GTB (~14k mi, Rosso Corsa).'],
+          utterances: [
+            { speaker: 'external', ts: '00:06', text: 'Hi, my name is Dave — I have a 2016 488 GTB due for annual service, and the interior HVAC buttons are getting sticky.' },
+            { speaker: 'internal', ts: '00:18', text: 'Annual service runs right around $1,650. Let me confirm turnaround with our interior switch refinisher and call you back today.' }
+          ]
+        },
+        {
+          id: 'evt_chris_walkin',
+          customerId: 'cust_chris',
+          roId: 'ro_1048',
+          roNumber: '1048',
+          scope: 'customer',
+          channel: 'walk_in',
+          channelLabel: 'Front Counter · Drop-Off',
+          timeLabel: 'Dec 26, 4:40 PM',
+          actor: 'Chris Miller (In Person)',
+          needsFollowup: false,
+          summary: 'Dropped off 2018 GT3 with spare key and center-lock socket in frunk. Pre-authorized $600 initial inspection; asked to check rear main seal while gearbox is out.'
+        },
+        {
+          id: 'evt_chris_email',
+          customerId: 'cust_chris',
+          roId: 'ro_1048',
+          roNumber: '1048',
+          scope: 'customer',
+          channel: 'direct_email',
+          channelLabel: 'Email · service@issimi.com',
+          timeLabel: 'Dec 24, 10:05 AM',
+          actor: 'cmiller@gmail.com',
+          subject: '2018 GT3 clutch slipping on 101',
+          needsFollowup: false,
+          summary: 'Hi ISSIMI team — noticed RPMs flaring in 4th gear under load merging onto 101 yesterday. Can I bring the GT3 by after Christmas to have you guys inspect it?'
+        }
+      ],
+
+      auditFindings: [
+        { level: 'Overdue Contact', title: 'RO #1039 · Marcus Thorne (2004 Ferrari 360 CS)', detail: '5 days since last outbound client update while waiting on F1 actuator sublet.', customerId: 'cust_marcus' },
+        { level: '3:00 PM Cutoff', title: 'RO #1048 · Chris Miller (2018 Porsche 911 GT3)', detail: 'Client asked for ETA at 11:02 AM; Porsche Burlingame Ontario flywheel transfer ($1,890) requires order by 3:00 PM.', customerId: 'cust_chris' },
+        { level: 'RO Sync Check', title: 'RO #1044 · Elena Vance (1996 Porsche 993 C4S)', detail: 'Hagerty verbally authorized $7,820 (AUTH-77419) at 10:40 AM — confirm Shopmonkey authorized total matches.', customerId: 'cust_elena' },
+        { level: 'CA Compliance', title: '18 of 19 Outbound Recorded Calls Disclosed (94.7%)', detail: '1 brief outbound parts check at 8:42 AM omitted recorded-line greeting.', customerId: 'cust_chris' }
+      ]
+    };
+
+    const walkInChipOptions = ['Drop-Off', 'Price Inquiry', 'Key / Parts Drop', 'Status Check', 'Pick-Up'];
+
+    // =========================================================================
+    // UTILITIES
+    // =========================================================================
+    function fmtMoney(cents) {
+      if (cents == null) return '—';
+      return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBar');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+    }
+
+    function getOpenLoopCount() {
+      return state.events.filter(e => e.needsFollowup).length + state.events.filter(e => !e.roId && e.suggestedRoId).length;
+    }
+
+    function getAllOpenRos() {
+      const list = [];
+      state.customers.forEach(c => {
+        c.ros.filter(r => r.isOpen).forEach(r => list.push({ ...r, customerId: c.id, customerName: c.name }));
+      });
+      return list;
+    }
+
+    // =========================================================================
+    // OMNI-SEARCH AUTO-COMPLETE DROPDOWN
+    // =========================================================================
+    function openSearchDropdown() {
+      state.searchOpen = true;
+      renderSearchDropdown();
+    }
+
+    function closeSearchDropdownOnOutsideClick(e) {
+      const box = document.getElementById('searchContainer');
+      if (box && !box.contains(e.target)) {
+        state.searchOpen = false;
+        document.getElementById('searchDropdown').classList.add('hidden');
+      }
+    }
+
+    function handleSearchInput(val) {
+      state.searchQuery = val.trim();
+      state.searchOpen = true;
+      renderSearchDropdown();
+    }
+
+    function selectSearchResult(kind, id, extraTab) {
+      state.searchOpen = false;
+      document.getElementById('searchDropdown').classList.add('hidden');
+      document.getElementById('globalSearch').value = '';
+      state.searchQuery = '';
+      if (kind === 'customer') {
+        openCustomerInWorkspace(id, 'all', extraTab || 'briefing');
+      } else if (kind === 'vendor') {
+        switchView('vendors');
+      }
+    }
+
+    function renderSearchDropdown() {
+      const dd = document.getElementById('searchDropdown');
+      if (!state.searchOpen) {
+        dd.classList.add('hidden');
+        return;
+      }
+      dd.classList.remove('hidden');
+      const q = state.searchQuery.toLowerCase();
+
+      const matchedCustomers = state.customers.filter(c =>
+        !q || c.name.toLowerCase().includes(q) || c.primaryVehicle.toLowerCase().includes(q) ||
+        c.phones.some(p => p.value.toLowerCase().includes(q)) || c.emails.some(em => em.value.toLowerCase().includes(q)) ||
+        c.vehicles.some(v => v.vin.toLowerCase().includes(q) || v.ymm.toLowerCase().includes(q)) ||
+        c.ros.some(r => r.number.includes(q))
+      );
+
+      const matchedQuotes = state.vendorQuotes.filter(vq =>
+        q && (vq.partNumber.toLowerCase().includes(q) || vq.description.toLowerCase().includes(q) || vq.vendorName.toLowerCase().includes(q) || vq.ref.toLowerCase().includes(q))
+      );
+
+      const matchedAuths = state.warrantyAuths.filter(wa =>
+        q && (wa.claimNumber.toLowerCase().includes(q) || wa.authCode.toLowerCase().includes(q) || wa.carrier.toLowerCase().includes(q))
+      );
+
+      const matchedOrgs = state.organizations.filter(o =>
+        q && (o.name.toLowerCase().includes(q) || o.category.toLowerCase().includes(q) || o.phone.includes(q))
+      );
+
+      let html = '';
+
+      if (!q) {
+        html += `<div class="px-4 py-2 bg-[#FAFAFA] border-b border-[#EDEDED] text-[11px] text-[#61666B] flex items-center justify-between">
+          <span>Quick Jump · Active Clients &amp; Open ROs</span>
+          <span>Type VIN, RO#, phone, part#, or claim#</span>
+        </div>`;
+      }
+
+      if (matchedCustomers.length > 0) {
+        html += `<div class="px-4 pt-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Clients &amp; Repair Orders</div>`;
+        html += matchedCustomers.map(c => {
+          const ro = c.ros.find(r => r.isOpen);
+          return `
+            <button onclick="selectSearchResult('customer', '${c.id}')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-[13.5px] font-medium text-[#1F1F1F]">${c.name} <span class="text-[#61666B] font-normal">· ${c.primaryVehicle}</span></div>
+                <div class="text-[12px] text-[#9A9FA5]">${c.phones[0]?.value || ''} · ${c.vehicles[0]?.vin || ''}</div>
+              </div>
+              ${ro ? `<span class="px-2.5 py-0.5 rounded-[5px] bg-[#18442C] text-white text-[11.5px] shrink-0">RO #${ro.number}</span>` : `<span class="text-[11.5px] text-[#A98000] shrink-0">Pre-RO Lead</span>`}
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (matchedQuotes.length > 0 || matchedAuths.length > 0) {
+        html += `<div class="px-4 pt-3 pb-1 border-t border-[#EDEDED] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Matched Part Quotes &amp; Claim Auths</div>`;
+        matchedQuotes.forEach(vq => {
+          html += `
+            <button onclick="selectSearchResult('customer', '${vq.customerId}', 'quotes')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-[13px] font-medium text-[#1F1F1F]">${vq.description} <span class="font-mono text-[#61666B]">(${vq.partNumber})</span></div>
+                <div class="text-[12px] text-[#61666B]">${vq.vendorName} · ${vq.eta}</div>
+              </div>
+              <span class="text-[12.5px] font-semibold text-[#1F1F1F]">${fmtMoney(vq.costCents)}</span>
+            </button>
+          `;
+        });
+        matchedAuths.forEach(wa => {
+          html += `
+            <button onclick="selectSearchResult('customer', '${wa.customerId}', 'quotes')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-[13px] font-medium text-[#1F1F1F]">${wa.carrier} · Claim ${wa.claimNumber}</div>
+                <div class="text-[12px] text-[#61666B]">Auth ${wa.authCode} · ${wa.adjuster}</div>
+              </div>
+              <span class="text-[12.5px] font-semibold text-[#18442C]">${fmtMoney(wa.approvedTotalCents)}</span>
+            </button>
+          `;
+        });
+      }
+
+      if (matchedOrgs.length > 0) {
+        html += `<div class="px-4 pt-3 pb-1 border-t border-[#EDEDED] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Suppliers &amp; Insurance</div>`;
+        matchedOrgs.forEach(o => {
+          html += `
+            <button onclick="selectSearchResult('vendor', '${o.id}')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+              <div class="text-[13px] font-medium text-[#1F1F1F]">${o.name} <span class="text-[#61666B] font-normal">· ${o.category}</span></div>
+              <span class="text-[12px] text-[#61666B]">${o.phone}</span>
+            </button>
+          `;
+        });
+      }
+
+      if (!html) {
+        html = `<div class="p-6 text-center text-[13px] text-[#61666B]">No matches for "${state.searchQuery}"</div>`;
+      }
+
+      dd.innerHTML = html;
+    }
+
+    // =========================================================================
+    // NAVIGATION ROW 2
+    // =========================================================================
+    function switchView(view) {
+      state.activeView = view;
+      render();
+    }
+
+    function openCustomerInWorkspace(customerId, scope, drawerTab) {
+      state.selectedCustomerId = customerId;
+      state.timelineScope = scope || 'all';
+      state.selectedRoFilter = 'all';
+      if (drawerTab) state.rightDrawerTab = drawerTab;
+      state.activeView = 'workspace';
+      state.mobilePane = 'timeline';
+      render();
+    }
+
+    function renderNavigation() {
+      const openCount = getOpenLoopCount();
+      const items = [
+        { id: 'desk', label: 'Command Desk', badge: null },
+        { id: 'workspace', label: 'Clients & ROs', badge: null },
+        { id: 'triage', label: 'Triage', badge: openCount > 0 ? openCount : null },
+        { id: 'board', label: 'Shop Board', badge: null },
+        { id: 'vendors', label: 'Suppliers & Claims', badge: null },
+        { id: 'audit', label: 'Manager Audit', badge: null }
+      ];
+
+      document.getElementById('primaryNav').innerHTML = items.map(item => {
+        const active = state.activeView === item.id;
+        return `
+          <button onclick="switchView('${item.id}')" class="py-3 relative flex items-center gap-2 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${active ? 'font-semibold text-[#1F1F1F]' : 'font-normal text-[#61666B] hover:text-[#1F1F1F]'}">
+            <span>${item.label}</span>
+            ${item.badge ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-medium leading-none ${active ? 'bg-[#18442C] text-white' : 'bg-[#EDEDED] text-[#1F1F1F]'}">${item.badge}</span>` : ''}
+            ${active ? `<span class="absolute bottom-0 left-0 right-0 h-[2px] bg-[#1F1F1F]"></span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // VIEW 0: UNIFIED IDLE LANDING PAGE ("COMMAND DESK")
+    // =========================================================================
+    function renderCommandDeskView() {
+      const followups = state.events.filter(e => e.needsFollowup);
+      const unlinked = state.events.filter(e => !e.roId && e.suggestedRoId);
+      const activeCars = [...state.customers].sort((a, b) => b.silenceDays - a.silenceDays);
+      const recentStream = state.events.slice(0, 7);
+
+      return `
+        <div class="space-y-7">
+
+          <!-- Serene Counter Status Strip -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#EDEDED]">
+            <div>
+              <div class="flex items-center gap-2 text-[12px] text-[#006503] font-medium">
+                <span class="w-2 h-2 rounded-full bg-[#006503]"></span>
+                <span>Line Ready · (650) 288-0244 · Yealink DECT &amp; Shopmonkey Live</span>
+              </div>
+              <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F] mt-1">San Carlos Command Desk</h1>
+            </div>
+
+            <div class="flex items-center gap-7 text-left">
+              <div>
+                <div class="text-[22px] font-light text-[#1F1F1F] leading-none">${followups.length + unlinked.length}</div>
+                <div class="text-[11.5px] text-[#61666B] mt-1">Open Action Items</div>
+              </div>
+              <div class="h-8 w-[1px] bg-[#EDEDED]"></div>
+              <div>
+                <div class="text-[22px] font-light text-[#1F1F1F] leading-none">${getAllOpenRos().length}</div>
+                <div class="text-[11.5px] text-[#61666B] mt-1">Active ROs on Floor</div>
+              </div>
+              <div class="h-8 w-[1px] bg-[#EDEDED]"></div>
+              <div>
+                <div class="text-[22px] font-light text-[#1F1F1F] leading-none">${state.customers.filter(c => c.status === 'provisional_lead').length}</div>
+                <div class="text-[11.5px] text-[#61666B] mt-1">Pre-RO Leads</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two-Column Idle Monitor Layout -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- LEFT 7 COLS: Needs Attention + Active Workshop Floor -->
+            <div class="lg:col-span-7 space-y-7">
+
+              <!-- Block 1: Immediate Action Queue -->
+              <section class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#61666B]">Immediate Action Required</h2>
+                  <button onclick="switchView('triage')" class="text-[12.5px] text-[#006503] font-medium hover:underline cursor-pointer">Full Triage Queue &rarr;</button>
+                </div>
+
+                <div class="bg-white rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+                  ${unlinked.map(e => `
+                    <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FAFAFA]">
+                      <div class="space-y-1">
+                        <div class="flex items-center gap-2 text-[12px] text-[#18442C] font-semibold">
+                          <span>Unlinked Supplier Call · ${e.actor}</span>
+                          <span class="text-[#9A9FA5] font-normal">· ${e.timeLabel}</span>
+                        </div>
+                        <div class="text-[13.5px] text-[#1F1F1F]">${e.summary}</div>
+                        <div class="text-[12px] text-[#61666B]">AI Match: <strong>${e.suggestedLabel}</strong></div>
+                      </div>
+                      <button onclick="attachSuggestedRo('${e.id}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium shrink-0 cursor-pointer self-start sm:self-center">
+                        Attach to RO #1039
+                      </button>
+                    </div>
+                  `).join('')}
+
+                  ${followups.length === 0 && unlinked.length === 0
+                    ? `<div class="p-8 text-center text-[13.5px] text-[#61666B]">All client callbacks and supplier cutoffs are clear.</div>`
+                    : followups.map(e => {
+                        const cust = state.customers.find(c => c.id === e.customerId);
+                        return `
+                          <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAFAFA] transition">
+                            <div class="space-y-1 min-w-0">
+                              <div class="flex items-center gap-2 text-[13.5px]">
+                                <span class="w-2 h-2 rounded-full bg-[#A98000] shrink-0"></span>
+                                <span class="font-semibold text-[#1F1F1F]">${cust ? cust.name : e.actor}</span>
+                                ${e.roNumber ? `<span class="text-[12px] text-[#61666B]">· RO #${e.roNumber}</span>` : `<span class="text-[12px] text-[#A98000]">· Pre-RO</span>`}
+                                <span class="text-[12px] text-[#9A9FA5]">· ${e.timeLabel}</span>
+                              </div>
+                              <div class="text-[13px] text-[#1F1F1F] pl-4">${e.followupReason}</div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 pl-4 sm:pl-0">
+                              ${cust ? `<button onclick="openSmsModal('${cust.id}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
+                              ${cust ? `<button onclick="openCustomerInWorkspace('${cust.id}', 'all')" class="px-3 py-1 rounded-full border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white transition text-[12px] font-semibold cursor-pointer">Open</button>` : ''}
+                            </div>
+                          </div>
+                        `;
+                      }).join('')
+                  }
+                </div>
+              </section>
+
+              <!-- Block 2: Active Workshop Vehicles & Silence Watch -->
+              <section class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#61666B]">Workshop Vehicles &amp; Pre-RO Watch</h2>
+                  <button onclick="switchView('board')" class="text-[12.5px] text-[#61666B] hover:text-[#1F1F1F] cursor-pointer">Board View &rarr;</button>
+                </div>
+
+                <div class="bg-white rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+                  ${activeCars.map(c => {
+                    const ro = c.ros.find(r => r.isOpen);
+                    const dot = c.silenceState === 'overdue' ? 'bg-[#B91C1C]' : c.silenceState === 'attention' ? 'bg-[#A98000]' : 'bg-[#006503]';
+                    return `
+                      <div onclick="openCustomerInWorkspace('${c.id}', 'all')" class="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#FAFAFA] transition cursor-pointer">
+                        <div class="space-y-0.5">
+                          <div class="text-[14px] font-semibold text-[#1F1F1F]">${c.primaryVehicle}</div>
+                          <div class="text-[12.5px] text-[#61666B]">${c.name} · ${ro ? `RO #${ro.number} (${ro.status})` : 'Pre-RO Lead'}</div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                          <span class="inline-flex items-center gap-1.5 text-[12.5px] text-[#33363A]">
+                            <span class="w-2 h-2 rounded-full ${dot}"></span>
+                            <span>${c.silenceLabel}</span>
+                          </span>
+                          ${ro ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-0.5 rounded-[5px]">${fmtMoney(ro.estCents)}</span>` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </section>
+
+            </div>
+
+            <!-- RIGHT 5 COLS: Live Multi-Channel Shop Activity Stream -->
+            <section class="lg:col-span-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#61666B]">Live Shop Activity Feed</h2>
+                <span class="text-[12px] text-[#9A9FA5]">Calls · SMS · service@ · Walk-Ins</span>
+              </div>
+
+              <div class="bg-white rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+                ${recentStream.map(e => {
+                  const cust = state.customers.find(c => c.id === e.customerId);
+                  return `
+                    <div onclick="${cust ? `openCustomerInWorkspace('${cust.id}', 'all')` : `switchView('triage')`}" class="p-4 sm:px-5 space-y-1.5 hover:bg-[#FAFAFA] transition cursor-pointer">
+                      <div class="flex items-baseline justify-between gap-2">
+                        <span class="text-[13.5px] font-semibold text-[#1F1F1F] truncate">${e.actor}</span>
+                        <span class="text-[11.5px] text-[#9A9FA5] shrink-0">${e.timeLabel}</span>
+                      </div>
+                      <div class="text-[12px] text-[#61666B]">
+                        ${e.channelLabel} ${e.roNumber ? `· RO #${e.roNumber}` : ''} ${cust ? `· ${cust.primaryVehicle}` : ''}
+                      </div>
+                      <p class="text-[13px] text-[#33363A] leading-relaxed line-clamp-2">${e.summary}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // LIVE CALL & POST-CALL WRAP-UP POPUP FLOW
+    // =========================================================================
+    function triggerSimulatedCall(kind) {
+      clearInterval(state.liveCallTimerId);
+      if (kind === 'customer') {
+        state.liveCall = {
+          phase: 'ringing',
+          seconds: 0,
+          caller: 'Chris Miller · (650) 483-0199',
+          subtitle: '2018 Porsche 911 GT3 · Open RO #1048 (Waiting on Parts)',
+          linkedRoId: 'ro_1048',
+          callType: 'customer_service',
+          customerId: 'cust_chris',
+          note: ''
+        };
+      } else {
+        state.liveCall = {
+          phase: 'ringing',
+          seconds: 0,
+          caller: 'Porsche Redwood City Parts · (650) 368-4111',
+          subtitle: 'Known OEM Supplier · Tag active Repair Order on answer',
+          linkedRoId: 'ro_1048',
+          callType: 'vendor_quote',
+          customerId: 'cust_chris',
+          note: ''
+        };
+      }
+      renderLiveCallBar();
+    }
+
+    function answerSimulatedCall() {
+      if (!state.liveCall) return;
+      state.liveCall.phase = 'active';
+      state.liveCallTimerId = setInterval(() => {
+        if (!state.liveCall) return;
+        state.liveCall.seconds += 1;
+        const el = document.getElementById('liveCallTimer');
+        if (el) {
+          const m = String(Math.floor(state.liveCall.seconds / 60)).padStart(2, '0');
+          const s = String(state.liveCall.seconds % 60).padStart(2, '0');
+          el.textContent = `${m}:${s}`;
+        }
+      }, 1000);
+      render();
+    }
+
+    // Hang up triggers the Post-Call Wrap-Up & Filing Popup!
+    function hangupSimulatedCall() {
+      if (!state.liveCall) return;
+      clearInterval(state.liveCallTimerId);
+      const callSnap = { ...state.liveCall };
+      state.liveCall = null;
+      renderLiveCallBar();
+      openPostCallModal(callSnap);
+    }
+
+    function dismissSimulatedCall() {
+      clearInterval(state.liveCallTimerId);
+      state.liveCall = null;
+      renderLiveCallBar();
+    }
+
+    function renderLiveCallBar() {
+      const bar = document.getElementById('liveCallBar');
+      if (!state.liveCall) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('hidden');
+
+      if (state.liveCall.phase === 'ringing') {
+        bar.innerHTML = `
+          <div class="max-w-[1520px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#47EB94] animate-pulse"></span>
+              <div class="text-[13px]">
+                <span class="font-semibold">${state.liveCall.caller}</span>
+                <span class="text-white/70 ml-2">${state.liveCall.subtitle}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="answerSimulatedCall()" class="px-4 py-1.5 rounded-full bg-[#47EB94] text-[#183029] text-[12px] font-semibold cursor-pointer">Answer Call</button>
+              <button onclick="dismissSimulatedCall()" class="px-3 py-1.5 rounded-full border border-white/25 text-white/80 hover:text-white text-[12px] cursor-pointer">Ignore</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const m = String(Math.floor(state.liveCall.seconds / 60)).padStart(2, '0');
+        const s = String(state.liveCall.seconds % 60).padStart(2, '0');
+        const roOpts = getAllOpenRos().map(r =>
+          `<option value="${r.id}" class="text-[#1F1F1F]" ${state.liveCall.linkedRoId === r.id ? 'selected' : ''}>RO #${r.number} · ${r.ymm}</option>`
+        ).join('');
+
+        bar.innerHTML = `
+          <div class="max-w-[1520px] mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[#47EB94] text-[12px] font-mono">
+                <span class="w-2 h-2 rounded-full bg-[#47EB94]"></span>
+                <span id="liveCallTimer">${m}:${s}</span>
+              </span>
+              <span class="font-medium">${state.liveCall.caller}</span>
+              <span class="text-white/60 text-[12px] hidden sm:inline">Recorded · CA Disclosure Verified</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="state.liveCall.linkedRoId = this.value" class="bg-white/10 border border-white/20 rounded-[6px] px-2.5 py-1 text-[12px] text-white outline-none">
+                ${roOpts}
+              </select>
+              <select onchange="state.liveCall.callType = this.value" class="bg-white/10 border border-white/20 rounded-[6px] px-2.5 py-1 text-[12px] text-white outline-none">
+                <option value="customer_service" class="text-[#1F1F1F]" ${state.liveCall.callType === 'customer_service' ? 'selected' : ''}>Client Call</option>
+                <option value="vendor_quote" class="text-[#1F1F1F]" ${state.liveCall.callType === 'vendor_quote' ? 'selected' : ''}>Supplier Quote</option>
+                <option value="insurance_auth" class="text-[#1F1F1F]" ${state.liveCall.callType === 'insurance_auth' ? 'selected' : ''}>Insurance / Warranty</option>
+              </select>
+              <input type="text" placeholder="Add live note..." oninput="state.liveCall.note = this.value" class="bg-white/10 border border-white/20 rounded-[6px] px-3 py-1 text-[12px] text-white placeholder-white/50 outline-none w-44" />
+              <button onclick="hangupSimulatedCall()" class="px-3.5 py-1 rounded-full bg-white text-[#183029] text-[12px] font-semibold cursor-pointer">End &amp; Review</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function openPostCallModal(callSnap) {
+      const durSec = Math.max(18, callSnap.seconds || 18);
+      const durStr = '00:' + String(durSec).padStart(2, '0');
+      state.pendingWrapCall = { ...callSnap, duration: durStr };
+
+      document.getElementById('wrapModalTitle').textContent = callSnap.caller;
+      document.getElementById('wrapModalMeta').textContent = `Duration ${durStr} · Dual-channel stereo Opus saved · GPU 0 & GPU 1 pre-filled fields below`;
+      document.getElementById('wrapCallType').value = callSnap.callType || 'customer_service';
+
+      const openRos = getAllOpenRos();
+      const roSelect = document.getElementById('wrapRoSelect');
+      roSelect.innerHTML = openRos.map(r =>
+        `<option value="${r.id}" ${callSnap.linkedRoId === r.id ? 'selected' : ''}>RO #${r.number} · ${r.ymm} (${r.customerName})</option>`
+      ).join('') + `<option value="unlinked">Leave Unassigned (Send to Triage)</option>`;
+
+      const isVendor = callSnap.callType === 'vendor_quote';
+      const defaultSummary = isVendor
+        ? 'Backup OEM dual-mass flywheel confirmed in stock at Porsche Redwood City ($1,910 wholesale, same-day courier available).'
+        : 'Client verbally authorized $5,840 installed for OEM GT3 clutch kit and dual-mass flywheel replacement.';
+
+      document.getElementById('wrapSummary').value = callSnap.note
+        ? `${callSnap.note} — ${defaultSummary}`
+        : defaultSummary;
+
+      document.getElementById('wrapFollowup').checked = isVendor;
+      document.getElementById('wrapFollowupRow').classList.toggle('hidden', !isVendor);
+      document.getElementById('wrapFollowupReason').value = isVendor ? 'Text client updated same-day flywheel option' : '';
+      document.getElementById('wrapLegalHold').checked = false;
+
+      renderWrapDynamicFields();
+      document.getElementById('postCallModal').classList.remove('hidden');
+    }
+
+    function renderWrapDynamicFields() {
+      const kind = document.getElementById('wrapCallType').value;
+      const box = document.getElementById('wrapDynamicFields');
+      if (kind === 'vendor_quote') {
+        box.innerHTML = `
+          <div class="p-3.5 rounded-[8px] bg-[#F8F8F8] border border-[#EDEDED] space-y-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#18442C]">Extracted Supplier Quote (Verify Part &amp; Cost)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="wrapPartNum" type="text" value="9A1-102-039-51" placeholder="Part #" class="bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1.5 text-[12.5px] font-mono" />
+              <input id="wrapPartDesc" type="text" value="OEM Dual-Mass Flywheel" placeholder="Description" class="sm:col-span-2 bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1.5 text-[12.5px]" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="wrapPartCost" type="number" value="1910" placeholder="Wholesale $" class="bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1.5 text-[12.5px]" />
+              <input id="wrapPartEta" type="text" value="In stock · Redwood City courier" placeholder="Availability / ETA" class="bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1.5 text-[12.5px]" />
+            </div>
+          </div>
+        `;
+      } else if (kind === 'insurance_auth') {
+        box.innerHTML = `
+          <div class="p-3.5 rounded-[8px] bg-[#F8F8F8] border border-[#EDEDED] space-y-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#18442C]">Extracted Claim Authorization</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="wrapClaimNum" type="text" value="HAG-993-8821" placeholder="Claim #" class="bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1.5 text-[12.5px] font-mono" />
+              <input id="wrapAuthCode" type="text" value="AUTH-99104" placeholder="Auth Code" class="bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1.5 text-[12.5px] font-mono" />
+              <input id="wrapAuthAmount" type="number" value="8450" placeholder="Approved $" class="bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1.5 text-[12.5px]" />
+            </div>
+          </div>
+        `;
+      } else {
+        box.innerHTML = '';
+      }
+    }
+
+    function closePostCallModal() {
+      document.getElementById('postCallModal').classList.add('hidden');
+      state.pendingWrapCall = null;
+    }
+
+    function savePostCallWrapUp(openSmsAfter) {
+      const snap = state.pendingWrapCall;
+      if (!snap) return;
+
+      const kind = document.getElementById('wrapCallType').value;
+      const roVal = document.getElementById('wrapRoSelect').value;
+      const summary = document.getElementById('wrapSummary').value.trim();
+      const needsFu = document.getElementById('wrapFollowup').checked;
+      const fuReason = document.getElementById('wrapFollowupReason').value.trim() || 'Post-call follow-up';
+      const legalHold = document.getElementById('wrapLegalHold').checked;
+
+      const roObj = roVal !== 'unlinked' ? getAllOpenRos().find(r => r.id === roVal) : null;
+      const targetCustId = roObj ? roObj.customerId : null;
+      const scope = kind === 'vendor_quote' ? 'vendor' : (kind === 'insurance_auth' ? 'insurance' : 'customer');
+
+      state.events.unshift({
+        id: 'evt_wrapped_' + Date.now(),
+        customerId: targetCustId,
+        roId: roObj ? roObj.id : null,
+        roNumber: roObj ? roObj.number : null,
+        suggestedRoId: roObj ? null : 'ro_1048',
+        suggestedCustomerId: roObj ? null : 'cust_chris',
+        suggestedLabel: roObj ? null : 'RO #1048 · 2018 Porsche 911 GT3 (Chris Miller)',
+        scope: scope,
+        channel: 'call',
+        channelLabel: `${scope === 'vendor' ? 'Supplier Call' : scope === 'insurance' ? 'Insurance Call' : 'Client Call'} · ${snap.duration}`,
+        timeLabel: 'Just now',
+        actor: snap.caller.split(' · ')[0],
+        duration: snap.duration,
+        caConsentOk: true,
+        legalHold: legalHold,
+        audioDaysLeft: 90,
+        needsFollowup: needsFu,
+        followupReason: needsFu ? fuReason : null,
+        summary: summary,
+        bullets: [
+          'Verified and filed via Post-Call Wrap-Up.',
+          roObj ? `Linked to RO #${roObj.number} (${roObj.ymm}).` : 'Sent to Triage Unlinked Queue.'
+        ],
+        utterances: [
+          { speaker: 'external', ts: '00:02', text: kind === 'vendor_quote' ? 'We have one OEM GT3 flywheel on hand here in Redwood City.' : 'Let\'s proceed with the OEM clutch and flywheel.' },
+          { speaker: 'internal', ts: '00:09', text: 'Appreciate it — getting this filed on the Repair Order now.' }
+        ]
+      });
+
+      if (kind === 'vendor_quote' && roObj) {
+        const pNum = document.getElementById('wrapPartNum')?.value || 'PART';
+        const pDesc = document.getElementById('wrapPartDesc')?.value || 'Quoted Part';
+        const pCost = Number(document.getElementById('wrapPartCost')?.value || 0) * 100;
+        const pEta = document.getElementById('wrapPartEta')?.value || 'In stock';
+        state.vendorQuotes.unshift({
+          id: 'vq_' + Date.now(),
+          roId: roObj.id,
+          customerId: roObj.customerId,
+          vendorName: snap.caller.split(' · ')[0],
+          rep: 'Counter',
+          ref: 'CALL',
+          partNumber: pNum,
+          description: pDesc,
+          costCents: pCost,
+          listCents: Math.round(pCost * 1.35),
+          eta: pEta,
+          status: 'quoted'
+        });
+      }
+
+      closePostCallModal();
+
+      if (targetCustId) {
+        openCustomerInWorkspace(targetCustId, 'all', kind === 'vendor_quote' ? 'quotes' : 'briefing');
+      } else {
+        state.triageFilter = 'unlinked';
+        switchView('triage');
+      }
+
+      showToast('Call verified & filed cleanly.');
+
+      if (openSmsAfter && targetCustId) {
+        openSmsModal(targetCustId);
+      }
+    }
+
+    // =========================================================================
+    // SHOPMONKEY SMS DRAFTER (Copy + Deep-Link)
+    // =========================================================================
+    function buildSmsDraftForCustomer(cust) {
+      const firstName = cust.name.split(' ')[0];
+      if (cust.id === 'cust_chris') {
+        return `Hi Chris, ISSIMI Meccanica here — OEM GT3 clutch kit is in stock locally and the factory flywheel can be here in 2 business days if we lock it in before 3 PM today ($5,840 total installed). Want us to get those ordered for you?`;
+      }
+      if (cust.id === 'cust_marcus') {
+        return `Hi Marcus, quick update from ISSIMI Meccanica on your 360 Challenge Stradale — Scuderia Hydraulics finished testing the rebuilt F1 actuator at 52 bar and overnighted it back to us today. We'll update you once it's back in the car.`;
+      }
+      if (cust.id === 'cust_elena') {
+        return `Hi Elena, ISSIMI Meccanica here — Hagerty approved our full specialty labor rate and the OEM Porsche Classic oil cooler parts for your 993 C4S ($7,820 initial auth). Getting everything on order today!`;
+      }
+      return `Hi ${firstName}, following up from ISSIMI Meccanica regarding your ${cust.primaryVehicle}. Annual service runs ~$1,650 and interior switch refinishing turnaround is ~5 business days. Let us know what week works best to drop off!`;
+    }
+
+    function openSmsModal(custId) {
+      const cust = state.customers.find(c => c.id === (custId || state.selectedCustomerId));
+      if (!cust) return;
+      window.__smsTargetCustId = cust.id;
+      const ro = cust.ros.find(r => r.isOpen);
+      document.getElementById('smsModalSub').textContent = `${cust.name} · ${cust.phones[0]?.value || ''}${ro ? ' · Shopmonkey RO #' + ro.number : ''}`;
+      document.getElementById('smsBody').value = buildSmsDraftForCustomer(cust);
+      updateSmsCharCount();
+      document.getElementById('smsModal').classList.remove('hidden');
+    }
+
+    function regenerateAiSmsDraft() {
+      const cust = state.customers.find(c => c.id === window.__smsTargetCustId);
+      if (!cust) return;
+      document.getElementById('smsBody').value = buildSmsDraftForCustomer(cust);
+      updateSmsCharCount();
+    }
+
+    function updateSmsCharCount() {
+      const len = (document.getElementById('smsBody').value || '').length;
+      document.getElementById('smsCharCount').textContent = `${len} chars (${Math.max(1, Math.ceil(len / 160))} SMS segment)`;
+    }
+
+    function closeSmsModal() {
+      document.getElementById('smsModal').classList.add('hidden');
+    }
+
+    function copySmsDraft(openShopmonkey) {
+      const text = document.getElementById('smsBody').value.trim();
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      const cust = state.customers.find(c => c.id === window.__smsTargetCustId);
+      const ro = cust?.ros.find(r => r.isOpen);
+
+      closeSmsModal();
+      if (openShopmonkey) {
+        showToast(`SMS copied to clipboard & opening Shopmonkey ${ro ? 'RO #' + ro.number : 'Messages'} — paste & send (webhook auto-syncs back).`);
+      } else {
+        showToast('SMS draft copied to clipboard.');
+      }
+    }
+
+    // =========================================================================
+    // VIEW 1: TRIAGE
+    // =========================================================================
+    function renderTriageView() {
+      const followups = state.events.filter(e => e.needsFollowup);
+      const unlinked = state.events.filter(e => !e.roId && e.suggestedRoId);
+      const leads = state.customers.filter(c => c.status === 'provisional_lead');
+
+      let listHtml = '';
+      if (state.triageFilter === 'followup') {
+        listHtml = followups.length === 0
+          ? `<div class="py-16 text-center text-[14px] text-[#61666B]">All client and supplier follow-ups are clear.</div>`
+          : `<div class="divide-y divide-[#EDEDED]">
+              ${followups.map(e => {
+                const cust = state.customers.find(c => c.id === e.customerId);
+                return `
+                  <div class="py-5 px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FAFAFA] transition-colors">
+                    <div class="space-y-1.5 max-w-2xl">
+                      <div class="flex flex-wrap items-center gap-2.5 text-[12px] text-[#61666B]">
+                        <span class="w-2 h-2 rounded-full bg-[#A98000]"></span>
+                        <span class="font-semibold text-[#1F1F1F] text-[14px]">${cust ? cust.name : e.actor}</span>
+                        ${e.roNumber ? `<span>· RO #${e.roNumber}</span>` : ''}
+                        <span>· ${e.channelLabel}</span>
+                        <span>· ${e.timeLabel}</span>
+                      </div>
+                      <div class="text-[14px] text-[#1F1F1F] font-medium">${e.followupReason}</div>
+                      <div class="text-[13px] text-[#61666B] leading-relaxed">${e.summary}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${cust ? `<button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
+                      ${cust ? `<button onclick="openCustomerInWorkspace('${cust.id}', 'all')" class="px-4 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">Open Dossier</button>` : ''}
+                      <button onclick="resolveFollowup('${e.id}')" class="px-4 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Resolve</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>`;
+      } else if (state.triageFilter === 'unlinked') {
+        listHtml = unlinked.length === 0
+          ? `<div class="py-16 text-center text-[14px] text-[#61666B]">All supplier and insurance calls are matched to Repair Orders.</div>`
+          : `<div class="divide-y divide-[#EDEDED]">
+              ${unlinked.map(e => `
+                <div class="py-5 px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div class="space-y-1.5 max-w-2xl">
+                    <div class="text-[12px] text-[#61666B]">${e.channelLabel} · ${e.timeLabel}</div>
+                    <div class="text-[15px] font-semibold text-[#1F1F1F]">${e.actor}</div>
+                    <div class="text-[13.5px] text-[#61666B] leading-relaxed">${e.summary}</div>
+                    <div class="pt-1 text-[13px] text-[#18442C] font-medium">Suggested Match: ${e.suggestedLabel}</div>
+                  </div>
+                  <div class="shrink-0">
+                    <button onclick="attachSuggestedRo('${e.id}')" class="px-4 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Attach to Repair Order</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>`;
+      } else {
+        listHtml = leads.length === 0
+          ? `<div class="py-16 text-center text-[14px] text-[#61666B]">No unbooked pre-RO inquiries remaining.</div>`
+          : `<div class="divide-y divide-[#EDEDED]">
+              ${leads.map(c => `
+                <div class="py-5 px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1 max-w-2xl">
+                    <div class="flex items-center gap-2.5">
+                      <span class="text-[15px] font-semibold text-[#1F1F1F]">${c.name}</span>
+                      <span class="text-[13px] text-[#61666B]">· ${c.primaryVehicle} · ${c.phones[0].value}</span>
+                    </div>
+                    <div class="text-[13.5px] text-[#61666B] leading-relaxed">${c.briefing}</div>
+                  </div>
+                  <div class="flex items-center gap-2.5 shrink-0">
+                    <button onclick="openCustomerInWorkspace('${c.id}', 'all')" class="px-4 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">Open</button>
+                    <button onclick="simulateShopmonkeyUpgrade('${c.id}')" class="px-4 py-1.5 rounded-[6.4px] bg-[#18442C] text-white text-[12px] font-medium cursor-pointer">Simulate Shopmonkey Match</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>`;
+      }
+
+      return `
+        <div class="max-w-5xl mx-auto space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">Front-Counter Triage</h1>
+              <p class="text-[14px] text-[#61666B] mt-1">Open client callbacks, unlinked supplier quotes, and pre-RO inquiries.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${[
+                { id: 'followup', label: `Follow-Ups (${followups.length})` },
+                { id: 'unlinked', label: `Unlinked Calls (${unlinked.length})` },
+                { id: 'leads', label: `Pre-RO Leads (${leads.length})` }
+              ].map(tab => `
+                <button onclick="state.triageFilter='${tab.id}'; render()" class="px-4 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer ${state.triageFilter === tab.id ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${tab.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-[8px] border border-[#EDEDED] overflow-hidden">
+            ${listHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 2: CLIENT & RO WORKSPACE
+    // =========================================================================
+    function renderWorkspaceView() {
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId) || state.customers[0];
+      const openRo = cust.ros.find(r => r.isOpen);
+
+      const custEventsAll = state.events.filter(e => e.customerId === cust.id && (state.selectedRoFilter === 'all' || e.roId === state.selectedRoFilter));
+      const counts = {
+        all: custEventsAll.length,
+        customer: custEventsAll.filter(e => e.scope === 'customer').length,
+        vendor: custEventsAll.filter(e => e.scope === 'vendor').length,
+        insurance: custEventsAll.filter(e => e.scope === 'insurance').length
+      };
+      const visibleEvents = custEventsAll.filter(e => state.timelineScope === 'all' || e.scope === state.timelineScope);
+
+      const custQuotes = state.vendorQuotes.filter(q => q.customerId === cust.id && (state.selectedRoFilter === 'all' || q.roId === state.selectedRoFilter));
+      const custAuths = state.warrantyAuths.filter(a => a.customerId === cust.id && (state.selectedRoFilter === 'all' || a.roId === state.selectedRoFilter));
+
+      const mobileTabs = `
+        <div class="flex lg:hidden border-b border-[#EDEDED] mb-5 gap-6">
+          ${[
+            { id: 'clients', label: 'Client & Garage' },
+            { id: 'timeline', label: `Timeline (${visibleEvents.length})` },
+            { id: 'drawer', label: `Briefing & Quotes (${custQuotes.length + custAuths.length})` }
+          ].map(t => `
+            <button onclick="state.mobilePane='${t.id}'; render()" class="pb-2.5 text-[13px] cursor-pointer border-b-2 ${state.mobilePane === t.id ? 'border-[#1F1F1F] font-semibold text-[#1F1F1F]' : 'border-transparent text-[#61666B]'}">${t.label}</button>
+          `).join('')}
+        </div>
+      `;
+
+      const colLeft = `
+        <aside class="${state.mobilePane === 'clients' ? 'block' : 'hidden'} lg:block lg:col-span-3 lg:pr-6 lg:border-r lg:border-[#EDEDED] space-y-7">
+          <div class="space-y-1">
+            <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5] px-2.5 pb-1.5">Active Clients</div>
+            ${state.customers.map(c => {
+              const isSelected = c.id === cust.id;
+              return `
+                <button onclick="selectCustomer('${c.id}')" class="w-full text-left px-3 py-2.5 rounded-[6px] transition flex items-center justify-between gap-2 cursor-pointer ${isSelected ? 'bg-white shadow-sm border border-[#EDEDED]' : 'hover:bg-white/60'}">
+                  <div class="min-w-0">
+                    <div class="text-[13.5px] ${isSelected ? 'font-semibold text-[#1F1F1F]' : 'font-medium text-[#3A3D40]'} truncate">${c.name}</div>
+                    <div class="text-[12px] text-[#61666B] truncate">${c.primaryVehicle}</div>
+                  </div>
+                  ${c.silenceState === 'overdue' ? `<span class="w-2 h-2 rounded-full bg-[#B91C1C] shrink-0"></span>` :
+                    c.silenceState === 'attention' ? `<span class="w-2 h-2 rounded-full bg-[#A98000] shrink-0"></span>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="pt-6 border-t border-[#EDEDED] space-y-6 px-1">
+            <div>
+              <h2 class="text-[22px] font-light tracking-tight text-[#1F1F1F]">${cust.name}</h2>
+              <div class="text-[12px] text-[#61666B] mt-0.5">
+                ${cust.shopmonkeyId ? `Shopmonkey · ${cust.shopmonkeyId}` : 'Pre-RO Lead · Auto-captured'}
+              </div>
+              ${cust.status === 'provisional_lead' ? `
+                <button onclick="simulateShopmonkeyUpgrade('${cust.id}')" class="mt-2.5 text-[12px] font-medium text-[#006503] hover:underline cursor-pointer">Simulate Shopmonkey Sync &rarr;</button>
+              ` : ''}
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Direct Contact</div>
+              ${cust.phones.map(p => `
+                <button onclick="dialHandset('${cust.name}', '${p.value}')" class="w-full flex items-center justify-between py-1 text-[13px] text-[#1F1F1F] hover:text-[#006503] transition group cursor-pointer text-left">
+                  <span>${p.value} <span class="text-[#9A9FA5] ml-1">${p.label}</span></span>
+                  <span class="text-[11px] text-[#61666B] opacity-0 group-hover:opacity-100 transition">Call &nearr;</span>
+                </button>
+              `).join('')}
+              ${cust.emails.map(em => `
+                <button onclick="openEmailModal('${cust.id}', '${em.value}', 'ISSIMI Meccanica Update')" class="w-full flex items-center justify-between py-1 text-[13px] text-[#1F1F1F] hover:text-[#006503] transition group cursor-pointer text-left">
+                  <span class="truncate">${em.value}</span>
+                  <span class="text-[11px] text-[#61666B] opacity-0 group-hover:opacity-100 transition shrink-0 ml-2">Email &nearr;</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Garage</div>
+              ${cust.vehicles.map(v => `
+                <div class="space-y-0.5">
+                  <div class="text-[13.5px] font-medium text-[#1F1F1F]">${v.ymm}</div>
+                  <div class="text-[12px] text-[#61666B]">${v.spec}</div>
+                  <div class="text-[11px] font-mono text-[#9A9FA5]">${v.vin}</div>
+                </div>
+              `).join('<div class="border-t border-[#EDEDED] my-2"></div>')}
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Repair Orders</span>
+                ${state.selectedRoFilter !== 'all' ? `<button onclick="state.selectedRoFilter='all'; render()" class="text-[11px] text-[#006503] cursor-pointer">All ROs</button>` : ''}
+              </div>
+              ${cust.ros.length === 0
+                ? `<div class="text-[12.5px] text-[#61666B]">No Repair Order yet. Pre-RO history will attach automatically once booked.</div>`
+                : cust.ros.map(r => `
+                  <div onclick="state.selectedRoFilter = (state.selectedRoFilter === '${r.id}' ? 'all' : '${r.id}'); render()" class="p-3 rounded-[8px] transition cursor-pointer ${r.isOpen ? 'bg-white border border-[#DFDFDF]' : 'opacity-70 hover:opacity-100'} ${state.selectedRoFilter === r.id ? 'ring-1 ring-[#1F1F1F]' : ''}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[13.5px] font-semibold text-[#1F1F1F]">RO #${r.number}</span>
+                      <span class="text-[12px] text-[#61666B]">${r.status}</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                      <span class="inline-block bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">
+                        Est: ${fmtMoney(r.estCents)} · Auth: ${fmtMoney(r.authCents)}
+                      </span>
+                      <span onclick="event.stopPropagation(); showToast('Opens RO #${r.number} directly in Shopmonkey.')" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline">SM &nearr;</span>
+                    </div>
+                  </div>
+                `).join('')
+              }
+            </div>
+          </div>
+        </aside>
+      `;
+
+      const colCenter = `
+        <section class="${state.mobilePane === 'timeline' ? 'block' : 'hidden'} lg:block lg:col-span-5">
+          <div class="bg-white rounded-[8px] border border-[#EDEDED] p-5 sm:p-7">
+            <div class="pb-5 border-b border-[#EDEDED] space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h1 class="text-[24px] font-light tracking-tight text-[#1F1F1F]">
+                    ${openRo ? `${openRo.ymm}` : cust.primaryVehicle}
+                  </h1>
+                  <p class="text-[13px] text-[#61666B] mt-0.5">
+                    ${openRo ? `Active RO #${openRo.number} · ${openRo.status}` : `${cust.name} · Pre-RO Communication Feed`}
+                  </p>
+                </div>
+
+                <!-- Action Pills: Call, Draft SMS, Email -->
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button onclick="dialHandset('${cust.name}', '${cust.phones[0]?.value || ''}')" class="px-3.5 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">
+                    Call
+                  </button>
+                  <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                    Draft SMS
+                  </button>
+                  <button onclick="openEmailModal('${cust.id}', '${cust.emails[0]?.value || ''}', 'ISSIMI Meccanica — ${cust.primaryVehicle}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                    Email
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-5 text-[13px] overflow-x-auto no-scrollbar pt-1">
+                ${[
+                  { id: 'all', label: `All Activity (${counts.all})` },
+                  { id: 'customer', label: `Client (${counts.customer})` },
+                  { id: 'vendor', label: `Suppliers (${counts.vendor})` },
+                  { id: 'insurance', label: `Insurance (${counts.insurance})` }
+                ].map(tab => `
+                  <button onclick="state.timelineScope='${tab.id}'; render()" class="pb-1 whitespace-nowrap cursor-pointer transition ${state.timelineScope === tab.id ? 'font-semibold text-[#1F1F1F] border-b-[1.5px] border-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
+                    ${tab.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="pt-2">
+              ${visibleEvents.length === 0
+                ? `<div class="py-14 text-center text-[13.5px] text-[#61666B]">No communications recorded under this filter.</div>`
+                : `<div class="divide-y divide-[#EDEDED]">
+                    ${visibleEvents.map(e => renderEditorialEvent(e, cust)).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+        </section>
+      `;
+
+      const totalSpecs = custQuotes.length + custAuths.length;
+      const colRight = `
+        <aside class="${state.mobilePane === 'drawer' ? 'block' : 'hidden'} lg:block lg:col-span-4 space-y-4">
+          <div class="flex items-center justify-between border-b border-[#EDEDED] pb-2.5">
+            <div class="flex items-center gap-5">
+              <button onclick="state.rightDrawerTab='briefing'; render()" class="text-[13px] cursor-pointer transition ${state.rightDrawerTab === 'briefing' ? 'font-semibold text-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
+                Executive Briefing
+              </button>
+              <button onclick="state.rightDrawerTab='quotes'; render()" class="text-[13px] cursor-pointer transition flex items-center gap-1.5 ${state.rightDrawerTab === 'quotes' ? 'font-semibold text-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
+                <span>Quotes &amp; Claims</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[11px] bg-[#EDEDED] text-[#1F1F1F]">${totalSpecs}</span>
+              </button>
+            </div>
+          </div>
+
+          ${state.rightDrawerTab === 'briefing' ? `
+            <div class="bg-[#183029] text-white rounded-[8px] p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] uppercase tracking-[0.12em] text-[#47EB94] font-medium">Catch Me Up · Gemini</span>
+                <span class="text-[11px] text-white/50">Up to date</span>
+              </div>
+              <p class="text-[14px] font-light leading-[1.75] text-white/95">${cust.briefing}</p>
+              <div class="pt-2 flex flex-wrap items-center gap-2.5">
+                <button onclick="openSmsModal('${cust.id}')" class="px-4 py-2 rounded-full bg-white text-[#183029] hover:opacity-90 transition text-[12px] font-semibold cursor-pointer">
+                  Draft SMS Update
+                </button>
+                <button onclick="draftCustomerUpdate('${cust.id}')" class="px-4 py-2 rounded-full border border-white/40 hover:bg-white hover:text-[#183029] transition text-[12px] font-semibold cursor-pointer">
+                  Draft Email
+                </button>
+              </div>
+            </div>
+
+            ${totalSpecs > 0 ? `
+              <div onclick="state.rightDrawerTab='quotes'; render()" class="bg-white rounded-[8px] border border-[#EDEDED] p-4 flex items-center justify-between cursor-pointer hover:border-[#1F1F1F] transition">
+                <div class="text-[13px]">
+                  <span class="font-semibold text-[#1F1F1F]">${custQuotes.length} Parts Quotes · ${custAuths.length} Claim Auths</span>
+                  <div class="text-[12px] text-[#61666B] mt-0.5">Extracted automatically from supplier &amp; adjuster calls</div>
+                </div>
+                <span class="text-[13px] text-[#006503] font-medium">Review &rarr;</span>
+              </div>
+            ` : ''}
+          ` : `
+            <div class="bg-white rounded-[8px] border border-[#EDEDED] p-5 space-y-6">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#61666B]">Supplier Quotes (${custQuotes.length})</span>
+                  <button onclick="dialHandset('Porsche Burlingame Parts', '(650) 555-0144', 'Supplier Quote')" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">+ Call Supplier</button>
+                </div>
+                ${custQuotes.length === 0
+                  ? `<div class="text-[13px] text-[#61666B] py-2">No supplier quotes recorded yet.</div>`
+                  : `<div class="divide-y divide-[#EDEDED]">
+                      ${custQuotes.map(q => `
+                        <div class="py-3 first:pt-0 last:pb-0 space-y-1">
+                          <div class="flex items-start justify-between gap-2">
+                            <div>
+                              <div class="text-[13.5px] font-semibold text-[#1F1F1F]">${q.description}</div>
+                              <div class="text-[12px] font-mono text-[#61666B]">${q.partNumber} · ${q.vendorName}</div>
+                            </div>
+                            <button onclick="cycleQuoteStatus('${q.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer ${
+                              q.status === 'ordered' ? 'bg-[#18442C] text-white' :
+                              q.status === 'selected' ? 'bg-[#1F1F1F] text-white' :
+                              'bg-[#F2F2F2] text-[#61666B]'
+                            }">${q.status}</button>
+                          </div>
+                          <div class="flex items-center justify-between text-[12.5px] pt-1">
+                            <span class="text-[#61666B]">${q.eta}</span>
+                            <span class="font-semibold text-[#1F1F1F]">${fmtMoney(q.costCents)} <span class="font-normal text-[#9A9FA5]">/ ${fmtMoney(q.listCents)}</span></span>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>`
+                }
+              </div>
+
+              <div class="pt-4 border-t border-[#EDEDED] space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#61666B]">Claims &amp; Warranty (${custAuths.length})</span>
+                  <button onclick="dialHandset('Hagerty Collector Claims', '(800) 922-4050', 'Claim Auth')" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">+ Call Adjuster</button>
+                </div>
+                ${custAuths.length === 0
+                  ? `<div class="text-[13px] text-[#61666B] py-1">No insurance or warranty authorizations attached.</div>`
+                  : custAuths.map(a => `
+                      <div class="space-y-2 text-[13px]">
+                        <div class="flex items-center justify-between">
+                          <span class="font-semibold text-[#1F1F1F]">${a.carrier}</span>
+                          <span class="bg-[#18442C] text-white text-[11px] px-2 py-0.5 rounded-[4px] font-mono">${a.authCode}</span>
+                        </div>
+                        <div class="text-[12.5px] text-[#61666B]">Claim ${a.claimNumber} · ${a.adjuster}</div>
+                        <div class="text-[13px] text-[#1F1F1F]">
+                          Approved: <strong>${fmtMoney(a.approvedTotalCents)}</strong> (${a.approvedHours} hrs @ ${fmtMoney(a.laborRateCents)}/hr)
+                        </div>
+                        <div class="text-[12px] text-[#61666B] bg-[#F8F8F8] p-3 rounded-[6px] leading-relaxed">
+                          ${a.supplementNote}
+                        </div>
+                      </div>
+                    `).join('')
+                }
+              </div>
+            </div>
+          `}
+        </aside>
+      `;
+
+      return `
+        <div>
+          ${mobileTabs}
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            ${colLeft}
+            ${colCenter}
+            ${colRight}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEditorialEvent(e, cust) {
+      const isExpanded = !!state.expandedEventIds[e.id];
+      const isCall = e.channel === 'call';
+      const dotColor = e.needsFollowup ? 'bg-[#A98000]' : (e.scope === 'vendor' || e.scope === 'insurance' ? 'bg-[#18442C]' : 'bg-[#1F1F1F]');
+
+      return `
+        <article class="py-5 first:pt-3 last:pb-1 space-y-2">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
+              <span class="text-[14px] font-semibold text-[#1F1F1F]">${e.actor}</span>
+              <span class="text-[12.5px] text-[#61666B]">· ${e.channelLabel}</span>
+            </div>
+            <span class="text-[12px] text-[#9A9FA5]">${e.timeLabel}</span>
+          </div>
+
+          ${e.subject ? `<div class="pl-4 text-[13px] font-medium text-[#1F1F1F]">${e.subject}</div>` : ''}
+          <p class="pl-4 text-[14px] leading-[1.68] text-[#33363A]">${e.summary}</p>
+
+          <div class="pl-4 pt-1 flex flex-wrap items-center gap-4 text-[12px]">
+            ${isCall ? `
+              <button onclick="toggleExpandEvent('${e.id}')" class="inline-flex items-center gap-1.5 text-[#18442C] font-semibold hover:underline cursor-pointer">
+                <span>${isExpanded ? '▾ Hide Recording & Transcript' : `▸ Listen & Transcript (${e.duration})`}</span>
+              </button>
+            ` : ''}
+
+            ${e.channel === 'shopmonkey_sms' ? `
+              <button onclick="openSmsModal('${cust.id}')" class="text-[#18442C] font-semibold hover:underline cursor-pointer">
+                Draft SMS Reply &nearr;
+              </button>
+            ` : ''}
+
+            ${e.channel === 'direct_email' ? `
+              <button onclick="openEmailModal('${cust.id}', '${cust.emails[0]?.value || ''}', 'Re: ${e.subject || 'ISSIMI Service'}')" class="text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
+                Reply via service@issimi.com
+              </button>
+            ` : ''}
+
+            ${e.needsFollowup ? `
+              <span class="inline-flex items-center gap-2 text-[#A98000] font-medium">
+                <span>Follow-up: ${e.followupReason}</span>
+                <button onclick="resolveFollowup('${e.id}')" class="underline text-[#1F1F1F] hover:text-[#006503] cursor-pointer">Mark done</button>
+              </span>
+            ` : ''}
+          </div>
+
+          ${isCall && isExpanded ? `
+            <div class="ml-4 mt-3 p-4 rounded-[8px] bg-[#F8F8F8] space-y-3.5 text-[13px]">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E6E6E6]">
+                <div class="flex items-center gap-3">
+                  <button onclick="showToast('Streaming local 24kbps stereo Opus recording.')" class="px-3.5 py-1 rounded-full bg-[#006503] text-white text-[12px] font-medium cursor-pointer">
+                    &#9654; Play Stereo (${e.duration})
+                  </button>
+                  <span class="text-[12px] text-[#61666B]">${e.legalHold ? 'Pinned (Exempt from 90d purge)' : `Audio retained ${e.audioDaysLeft}d`}</span>
+                </div>
+                <button onclick="toggleLegalHold('${e.id}')" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
+                  ${e.legalHold ? 'Release Hold' : 'Keep Audio >90d'}
+                </button>
+              </div>
+
+              ${e.bullets ? `
+                <ul class="space-y-1 text-[13px] text-[#33363A] list-disc pl-4">
+                  ${e.bullets.map(b => `<li>${b}</li>`).join('')}
+                </ul>
+              ` : ''}
+
+              ${e.utterances ? `
+                <div class="space-y-2 pt-2 border-t border-[#E6E6E6]">
+                  ${e.utterances.map(u => `
+                    <div class="grid grid-cols-12 gap-2 text-[12.5px] leading-relaxed">
+                      <div class="col-span-3 sm:col-span-2 font-medium ${u.speaker === 'internal' ? 'text-[#006503]' : 'text-[#1F1F1F]'}">
+                        ${u.speaker === 'internal' ? 'ISSIMI' : 'Caller'} <span class="text-[#9A9FA5] font-mono font-normal">${u.ts}</span>
+                      </div>
+                      <div class="col-span-9 sm:col-span-10 text-[#33363A]">${u.text}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }
+
+    function selectCustomer(id) {
+      state.selectedCustomerId = id;
+      state.selectedRoFilter = 'all';
+      state.timelineScope = 'all';
+      state.mobilePane = 'timeline';
+      render();
+    }
+
+    function toggleExpandEvent(eventId) {
+      state.expandedEventIds[eventId] = !state.expandedEventIds[eventId];
+      render();
+    }
+
+    function toggleLegalHold(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (ev) {
+        ev.legalHold = !ev.legalHold;
+        showToast(ev.legalHold ? 'Recording pinned past 90-day retention window.' : 'Standard 90-day audio retention restored.');
+        render();
+      }
+    }
+
+    function cycleQuoteStatus(quoteId) {
+      const order = ['quoted', 'selected', 'ordered', 'declined'];
+      const q = state.vendorQuotes.find(x => x.id === quoteId);
+      if (q) {
+        q.status = order[(order.indexOf(q.status) + 1) % order.length];
+        render();
+      }
+    }
+
+    function resolveFollowup(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (ev) {
+        ev.needsFollowup = false;
+        showToast('Follow-up resolved.');
+        render();
+      }
+    }
+
+    function attachSuggestedRo(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (ev) {
+        ev.roId = 'ro_1039';
+        ev.roNumber = '1039';
+        ev.customerId = 'cust_marcus';
+        ev.suggestedRoId = null;
+        state.vendorQuotes.unshift({
+          id: 'vq_' + Date.now(),
+          roId: 'ro_1039',
+          customerId: 'cust_marcus',
+          vendorName: 'Scuderia Hydraulics',
+          rep: 'Marco',
+          ref: 'INV-360CS',
+          partNumber: 'SUBLET-F1',
+          description: '360 CS F1 Actuator Rebuild & 52-Bar Test',
+          costCents: 185000,
+          listCents: 245000,
+          eta: 'Overnight UPS #1Z999AA1',
+          status: 'ordered'
+        });
+        showToast('Sublet call & $1,850 quote attached to RO #1039.');
+        openCustomerInWorkspace('cust_marcus', 'vendor', 'quotes');
+      }
+    }
+
+    function simulateShopmonkeyUpgrade(customerId) {
+      const c = state.customers.find(x => x.id === customerId);
+      if (c) {
+        c.status = 'active';
+        c.name = 'Dave Kowalski';
+        c.shopmonkeyId = 'SM-90115';
+        c.vehicles[0].vin = 'ZFF79ALA4G0218904';
+        c.ros.push({
+          id: 'ro_1051',
+          number: '1051',
+          ymm: '2016 Ferrari 488 GTB',
+          status: 'Scheduled Drop-Off',
+          isOpen: true,
+          authCents: 165000,
+          estCents: 310000
+        });
+        showToast('Matched Shopmonkey customer via phone — pre-RO history linked.');
+        openCustomerInWorkspace(c.id, 'all');
+      }
+    }
+
+    function dialHandset(name, phone, tag) {
+      showToast(`Ringing counter Yealink handset -> Dialing ${name} ${phone}${tag ? ' (' + tag + ')' : ''}`);
+    }
+
+    // =========================================================================
+    // VIEW 3: SHOP BOARD
+    // =========================================================================
+    function renderBoardView() {
+      const sorted = [...state.customers].sort((a, b) => b.silenceDays - a.silenceDays);
+      return `
+        <div class="max-w-5xl mx-auto space-y-6">
+          <div>
+            <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">Active Shop Board</h1>
+            <p class="text-[14px] text-[#61666B] mt-1">Open Repair Orders and pre-RO inquiries ordered by days since last client contact.</p>
+          </div>
+
+          <div class="bg-white rounded-[8px] border border-[#EDEDED] overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#EDEDED] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">
+                  <th class="py-3.5 px-6">Client</th>
+                  <th class="py-3.5 px-4">Vehicle &amp; RO</th>
+                  <th class="py-3.5 px-4">Workshop Stage</th>
+                  <th class="py-3.5 px-4">Communication Health</th>
+                  <th class="py-3.5 px-6 text-right">Estimate</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#EDEDED] text-[13.5px]">
+                ${sorted.map(c => {
+                  const openRo = c.ros.find(r => r.isOpen);
+                  const dot = c.silenceState === 'overdue' ? 'bg-[#B91C1C]' : c.silenceState === 'attention' ? 'bg-[#A98000]' : 'bg-[#006503]';
+                  return `
+                    <tr onclick="openCustomerInWorkspace('${c.id}', 'all')" class="hover:bg-[#FAFAFA] transition cursor-pointer">
+                      <td class="py-4 px-6 font-semibold text-[#1F1F1F]">${c.name}</td>
+                      <td class="py-4 px-4">
+                        <div class="text-[#1F1F1F]">${c.primaryVehicle}</div>
+                        <div class="text-[12px] text-[#61666B]">${openRo ? `RO #${openRo.number}` : 'Pre-RO Lead'}</div>
+                      </td>
+                      <td class="py-4 px-4 text-[#61666B]">${openRo ? openRo.status : 'Awaiting Quote'}</td>
+                      <td class="py-4 px-4">
+                        <span class="inline-flex items-center gap-2 text-[13px]">
+                          <span class="w-2 h-2 rounded-full ${dot}"></span>
+                          <span>${c.silenceLabel}</span>
+                        </span>
+                      </td>
+                      <td class="py-4 px-6 text-right">
+                        ${openRo
+                          ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(openRo.estCents)}</span>`
+                          : `<span class="text-[#9A9FA5] text-[12px]">—</span>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 4: SUPPLIERS & CLAIMS DIRECTORY
+    // =========================================================================
+    function renderVendorsView() {
+      return `
+        <div class="max-w-5xl mx-auto space-y-6">
+          <div>
+            <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">Suppliers &amp; Claims Directory</h1>
+            <p class="text-[14px] text-[#61666B] mt-1">Recognized parts counters, specialty sublets, and collector insurance adjusters.</p>
+          </div>
+
+          <div class="bg-white rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+            ${state.organizations.map(o => `
+              <div class="py-4 px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAFAFA] transition">
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-[15px] font-semibold text-[#1F1F1F]">${o.name}</span>
+                    <span class="text-[12px] text-[#61666B]">· ${o.category}</span>
+                  </div>
+                  <div class="text-[13px] text-[#61666B]">${o.contact} · ${o.phone} · Acct ${o.account}</div>
+                </div>
+                <button onclick="dialHandset('${o.name}', '${o.phone}', '${o.category}')" class="px-4 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer self-start sm:self-center">
+                  Call Desk
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 5: NIGHTLY MANAGER AUDIT
+    // =========================================================================
+    function renderAuditView() {
+      return `
+        <div class="max-w-5xl mx-auto space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">Evening Manager Audit</h1>
+              <p class="text-[14px] text-[#61666B] mt-1">7:00 PM Gemini review of open inquiries, supplier cutoffs, and verbal approvals.</p>
+            </div>
+            <button onclick="showToast('Audit refreshed across today\'s calls, SMS, and service@issimi.com threads.')" class="px-4 py-2 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">
+              Run Audit Now
+            </button>
+          </div>
+
+          <div class="bg-white rounded-[8px] border border-[#EDEDED] divide-y divide-[#EDEDED]">
+            ${state.auditFindings.map(f => `
+              <div class="py-5 px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1 max-w-2xl">
+                  <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A98000]">${f.level}</div>
+                  <div class="text-[15px] font-semibold text-[#1F1F1F]">${f.title}</div>
+                  <div class="text-[13.5px] text-[#61666B] leading-relaxed">${f.detail}</div>
+                </div>
+                <button onclick="openCustomerInWorkspace('${f.customerId}', 'all')" class="px-4 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer shrink-0 self-start sm:self-center">
+                  Review &rarr;
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // WALK-IN & EMAIL MODALS
+    // =========================================================================
+    function openWalkInModal(preselectId) {
+      const sel = document.getElementById('walkInCustomer');
+      sel.innerHTML = state.customers.map(c =>
+        `<option value="${c.id}" ${(preselectId || state.selectedCustomerId) === c.id ? 'selected' : ''}>${c.name} — ${c.primaryVehicle}</option>`
+      ).join('');
+      renderWalkInChips();
+      document.getElementById('walkInNotes').value = '';
+      document.getElementById('walkInFollowup').checked = false;
+      document.getElementById('walkInModal').classList.remove('hidden');
+    }
+
+    function renderWalkInChips() {
+      document.getElementById('walkInChips').innerHTML = walkInChipOptions.map(ch => `
+        <button type="button" onclick="state.walkInSelectedChip='${ch}'; renderWalkInChips()" class="px-3 py-1 rounded-full text-[12px] font-medium transition cursor-pointer ${state.walkInSelectedChip === ch ? 'bg-[#1F1F1F] text-white' : 'bg-[#F2F2F2] text-[#61666B] hover:text-[#1F1F1F]'}">${ch}</button>
+      `).join('');
+    }
+
+    function closeWalkInModal() {
+      document.getElementById('walkInModal').classList.add('hidden');
+    }
+
+    function submitWalkIn() {
+      const custId = document.getElementById('walkInCustomer').value;
+      const notes = document.getElementById('walkInNotes').value.trim() || 'Counter visit logged.';
+      const needsFu = document.getElementById('walkInFollowup').checked;
+      const cust = state.customers.find(c => c.id === custId);
+      const openRo = cust?.ros.find(r => r.isOpen);
+
+      state.events.unshift({
+        id: 'evt_walkin_' + Date.now(),
+        customerId: custId,
+        roId: openRo ? openRo.id : null,
+        roNumber: openRo ? openRo.number : null,
+        scope: 'customer',
+        channel: 'walk_in',
+        channelLabel: `Front Counter · ${state.walkInSelectedChip}`,
+        timeLabel: 'Just now',
+        actor: `${cust.name} (In Person)`,
+        needsFollowup: needsFu,
+        followupReason: needsFu ? `Walk-in (${state.walkInSelectedChip}) follow-up` : null,
+        summary: notes
+      });
+
+      closeWalkInModal();
+      openCustomerInWorkspace(custId, 'all');
+      showToast('Walk-in saved to timeline.');
+    }
+
+    function openEmailModal(custId, toAddr, subj, prefillBody) {
+      window.__emailTargetCustId = custId;
+      window.__emailTargetAddr = toAddr;
+      document.getElementById('emailModalSub').textContent = `service@issimi.com  ->  ${toAddr}`;
+      document.getElementById('emailSubject').value = subj || 'ISSIMI Meccanica Update';
+      document.getElementById('emailBody').value = prefillBody || '';
+      document.getElementById('emailModal').classList.remove('hidden');
+    }
+
+    function draftCustomerUpdate(custId) {
+      const cust = state.customers.find(c => c.id === custId);
+      if (!cust) return;
+      const firstName = cust.name.split(' ')[0];
+      const body = cust.id === 'cust_chris'
+        ? `Hi Chris,\nQuick update on your 2018 911 GT3. We completed the tear-down inspection and confirmed pressure plate wear along with hot spots on the dual-mass flywheel.\n\nPorsche Burlingame has the OEM clutch kit here locally and can transfer the factory flywheel from Ontario in 2 business days if we lock it in before their 3:00 PM cutoff today ($5,840 installed).\n\nLet us know if you would like us to get those ordered so you are ready for next weekend.\n\nThanks,\nISSIMI Meccanica`
+        : `Hi ${firstName},\nFollowing up from ISSIMI Meccanica regarding your ${cust.primaryVehicle}.\n\n${cust.briefing}\n\nThanks,\nISSIMI Meccanica`;
+      openEmailModal(cust.id, cust.emails[0]?.value || '', `ISSIMI Meccanica — ${cust.primaryVehicle}`, body);
+    }
+
+    function closeEmailModal() {
+      document.getElementById('emailModal').classList.add('hidden');
+    }
+
+    function submitEmail() {
+      const custId = window.__emailTargetCustId || state.selectedCustomerId;
+      const subj = document.getElementById('emailSubject').value.trim();
+      const body = document.getElementById('emailBody').value.trim();
+      if (!body) return;
+      const cust = state.customers.find(c => c.id === custId);
+      const openRo = cust?.ros.find(r => r.isOpen);
+
+      state.events.unshift({
+        id: 'evt_email_' + Date.now(),
+        customerId: custId,
+        roId: openRo ? openRo.id : null,
+        roNumber: openRo ? openRo.number : null,
+        scope: 'customer',
+        channel: 'direct_email',
+        channelLabel: 'Email · service@issimi.com',
+        timeLabel: 'Just now',
+        actor: `ISSIMI Meccanica -> ${window.__emailTargetAddr}`,
+        subject: subj,
+        needsFollowup: false,
+        summary: body
+      });
+
+      closeEmailModal();
+      openCustomerInWorkspace(custId, 'all');
+      showToast('Sent from service@issimi.com.');
+    }
+
+    // =========================================================================
+    // MASTER RENDER & SHORTCUTS
+    // =========================================================================
+    function render() {
+      renderNavigation();
+      renderLiveCallBar();
+      const main = document.getElementById('mainContent');
+      if (state.activeView === 'desk') main.innerHTML = renderCommandDeskView();
+      else if (state.activeView === 'triage') main.innerHTML = renderTriageView();
+      else if (state.activeView === 'workspace') main.innerHTML = renderWorkspaceView();
+      else if (state.activeView === 'board') main.innerHTML = renderBoardView();
+      else if (state.activeView === 'vendors') main.innerHTML = renderVendorsView();
+      else if (state.activeView === 'audit') main.innerHTML = renderAuditView();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        document.getElementById('globalSearch').focus();
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        document.getElementById('globalSearch').focus();
+      }
+      if (e.altKey && (e.key === 'w' || e.key === 'W')) {
+        e.preventDefault();
+        openWalkInModal();
+      }
+      if (e.key === 'Escape') {
+        state.searchOpen = false;
+        document.getElementById('searchDropdown').classList.add('hidden');
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

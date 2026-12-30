@@ -49,7 +49,7 @@
               id="globalSearch"
               type="text"
               autocomplete="off"
-              placeholder="Search client, phone, vehicle, VIN, RO #, part #, or supplier..."
+              placeholder="Search client, phone, vehicle, plate, VIN, RO #, part #, or supplier..."
               class="bg-transparent text-[13.5px] text-[#1F1F1F] placeholder-[#9A9FA5] outline-none w-full"
               onfocus="openSearchDropdown()"
               oninput="handleSearchInput(this.value)"
@@ -64,9 +64,9 @@
                 <div class="text-white/80">Type any fragment across all shop channels:</div>
                 <div class="mt-1.5 space-y-0.5 text-white/70 font-mono text-[11px]">
                   <div>· Client / Phone: "Miller" or "483-0199"</div>
+                  <div>· Car / Plate: "993" or "8KZP911"</div>
                   <div>· RO or VIN: "1048" or "175000"</div>
                   <div>· Part or Claim: "9GT-141" or "HAG-993"</div>
-                  <div>· Supplier: "Porsche" or "Hagerty"</div>
                 </div>
               </div>
             </div>
@@ -226,10 +226,50 @@
           <button onclick="closeWalkInModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
         </div>
 
+        <!-- WALK-IN SEARCHABLE CLIENT / CAR / PLATE PICKER -->
         <div class="space-y-4">
           <div class="space-y-1.5">
-            <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Client</label>
-            <select id="walkInCustomer" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]"></select>
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Who Walked In?</label>
+              <button type="button" onclick="toggleWalkInNewProspect()" id="walkInModeToggleBtn" class="text-[12px] font-medium text-[#006503] hover:underline cursor-pointer"></button>
+            </div>
+
+            <!-- Existing Client Live Search Mode -->
+            <div id="walkInExistingBox" class="space-y-2">
+              <!-- Selected Client & Car Summary Chip (shown when picked) -->
+              <div id="walkInSelectedCard" class="hidden p-3 rounded-[6px] bg-[#F8F8F8] border border-[#DFDFDF]"></div>
+
+              <!-- Search Input + Results List -->
+              <div id="walkInSearchPicker" class="space-y-1.5">
+                <div class="flex items-center bg-[#FAFAFA] focus-within:bg-white border border-[#DFDFDF] focus-within:border-[#1F1F1F] rounded-[6px] px-3 py-2">
+                  <svg class="w-3.5 h-3.5 text-[#61666B] mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="M20 20l-3.5-3.5"></path>
+                  </svg>
+                  <input
+                    id="walkInSearchInput"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Search client, car (e.g. GT3, 993), license plate, phone, VIN..."
+                    class="bg-transparent text-[13px] text-[#1F1F1F] placeholder-[#9A9FA5] outline-none w-full"
+                    oninput="renderWalkInSearchResults(this.value)"
+                  />
+                </div>
+                <div id="walkInSearchResults" class="border border-[#EDEDED] rounded-[6px] bg-white max-h-48 overflow-y-auto divide-y divide-[#EDEDED]"></div>
+              </div>
+            </div>
+
+            <!-- Brand-New Walk-In Prospect Inline Form -->
+            <div id="walkInNewProspectBox" class="hidden p-3.5 rounded-[6px] bg-[#F8F8F8] border border-[#EDEDED] space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="walkInNewName" type="text" placeholder="Client Name (e.g. Alex Chen)" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
+                <input id="walkInNewPhone" type="text" placeholder="Phone or Email" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input id="walkInNewCar" type="text" placeholder="Vehicle (e.g. 1989 BMW E30 M3)" class="sm:col-span-2 bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
+                <input id="walkInNewPlate" type="text" placeholder="Plate (optional)" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px] font-mono uppercase" />
+              </div>
+            </div>
           </div>
 
           <div class="space-y-1.5">
@@ -303,6 +343,9 @@
       mobilePane: 'timeline',
       expandedEventIds: {},
       walkInSelectedChip: 'Drop-Off',
+      walkInCustomerId: null,
+      walkInVehicleId: null,
+      walkInIsNewProspect: false,
       searchQuery: '',
       searchOpen: false,
       liveCall: null,
@@ -322,8 +365,8 @@
           silenceLabel: 'Awaiting ETA Reply (2h)',
           silenceState: 'attention',
           vehicles: [
-            { id: 'veh_gt3', ymm: '2018 Porsche 911 GT3', vin: 'WP0AC2A99JS175000', spec: 'Chalk · 18,420 mi' },
-            { id: 'veh_cayenne', ymm: '2021 Porsche Cayenne GTS', vin: 'WP1AG2AY8MDA29104', spec: 'Quartzite Grey · 34,900 mi' }
+            { id: 'veh_gt3', ymm: '2018 Porsche 911 GT3', plate: '8KZP911', vin: 'WP0AC2A99JS175000', spec: 'Chalk · 18,420 mi' },
+            { id: 'veh_cayenne', ymm: '2021 Porsche Cayenne GTS', plate: '8TRW402', vin: 'WP1AG2AY8MDA29104', spec: 'Quartzite Grey · 34,900 mi' }
           ],
           ros: [
             { id: 'ro_1048', number: '1048', ymm: '2018 Porsche 911 GT3', status: 'Waiting on Parts', isOpen: true, authCents: 60000, estCents: 584000 },
@@ -346,8 +389,8 @@
           silenceLabel: 'Updated Yesterday',
           silenceState: 'healthy',
           vehicles: [
-            { id: 'veh_993', ymm: '1996 Porsche 993 Carrera 4S', vin: 'WP0AA2996TS321408', spec: 'Arena Red · 61,205 mi' },
-            { id: 'veh_e63', ymm: '2020 Mercedes-AMG E63 S Wagon', vin: 'WDDZH8KB2LA719200', spec: 'Selenite Grey · 28,110 mi' }
+            { id: 'veh_993', ymm: '1996 Porsche 993 Carrera 4S', plate: '3PORS93', vin: 'WP0AA2996TS321408', spec: 'Arena Red · 61,205 mi' },
+            { id: 'veh_e63', ymm: '2020 Mercedes-AMG E63 S Wagon', plate: '8VBN630', vin: 'WDDZH8KB2LA719200', spec: 'Selenite Grey · 28,110 mi' }
           ],
           ros: [
             { id: 'ro_1044', number: '1044', ymm: '1996 Porsche 993 C4S', status: 'Insurance Approved', isOpen: true, authCents: 782000, estCents: 845000 }
@@ -366,7 +409,7 @@
           silenceLabel: 'Callback Promised Today',
           silenceState: 'attention',
           vehicles: [
-            { id: 'veh_488', ymm: '2016 Ferrari 488 GTB', vin: 'Pre-RO Lead (Unverified)', spec: 'Rosso Corsa · ~14,000 mi' }
+            { id: 'veh_488', ymm: '2016 Ferrari 488 GTB', plate: '7UJM488', vin: 'Pre-RO Lead (Unverified)', spec: 'Rosso Corsa · ~14,000 mi' }
           ],
           ros: [],
           briefing: 'Provisional Pre-RO profile created automatically from inbound phone call. Owns a 2016 Ferrari 488 GTB in Belmont; verbally quoted ~$1,650 for annual fluid service and inspection. Waiting on callback this afternoon with sticky interior HVAC switch refinishing turnaround time to schedule January drop-off.'
@@ -383,7 +426,7 @@
           silenceLabel: '5 Days Since Outbound Update',
           silenceState: 'overdue',
           vehicles: [
-            { id: 'veh_360cs', ymm: '2004 Ferrari 360 Challenge Stradale', vin: 'ZFFDT57A140136882', spec: 'Giallo Modena · 9,840 mi' }
+            { id: 'veh_360cs', ymm: '2004 Ferrari 360 Challenge Stradale', plate: '5FERR36', vin: 'ZFFDT57A140136882', spec: 'Giallo Modena · 9,840 mi' }
           ],
           ros: [
             { id: 'ro_1039', number: '1039', ymm: '2004 Ferrari 360 CS', status: 'Sublet Hydraulic Rebuild', isOpen: true, authCents: 420000, estCents: 420000 }
@@ -686,7 +729,7 @@
       const matchedCustomers = state.customers.filter(c =>
         !q || c.name.toLowerCase().includes(q) || c.primaryVehicle.toLowerCase().includes(q) ||
         c.phones.some(p => p.value.toLowerCase().includes(q)) || c.emails.some(em => em.value.toLowerCase().includes(q)) ||
-        c.vehicles.some(v => v.vin.toLowerCase().includes(q) || v.ymm.toLowerCase().includes(q)) ||
+        c.vehicles.some(v => v.vin.toLowerCase().includes(q) || v.ymm.toLowerCase().includes(q) || (v.plate || '').toLowerCase().includes(q)) ||
         c.ros.some(r => r.number.includes(q))
       );
 
@@ -719,7 +762,7 @@
             <button onclick="selectSearchResult('customer', '${c.id}')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
               <div>
                 <div class="text-[13.5px] font-medium text-[#1F1F1F]">${c.name} <span class="text-[#61666B] font-normal">· ${c.primaryVehicle}</span></div>
-                <div class="text-[12px] text-[#9A9FA5]">${c.phones[0]?.value || ''} · ${c.vehicles[0]?.vin || ''}</div>
+                <div class="text-[12px] text-[#9A9FA5]">${c.phones[0]?.value || ''} · ${c.vehicles[0]?.plate ? 'Plate ' + c.vehicles[0].plate + ' · ' : ''}${c.vehicles[0]?.vin || ''}</div>
               </div>
               ${ro ? `<span class="px-2.5 py-0.5 rounded-[5px] bg-[#18442C] text-white text-[11.5px] shrink-0">RO #${ro.number}</span>` : `<span class="text-[11.5px] text-[#A98000] shrink-0">Pre-RO Lead</span>`}
             </button>
@@ -1491,7 +1534,10 @@
               <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Garage</div>
               ${cust.vehicles.map(v => `
                 <div class="space-y-0.5">
-                  <div class="text-[13.5px] font-medium text-[#1F1F1F]">${v.ymm}</div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[13.5px] font-medium text-[#1F1F1F]">${v.ymm}</span>
+                    ${v.plate ? `<span class="px-1.5 py-0.5 rounded bg-[#F2F2F2] border border-[#DFDFDF] text-[10.5px] font-mono font-semibold text-[#1F1F1F]">${v.plate}</span>` : ''}
+                  </div>
                   <div class="text-[12px] text-[#61666B]">${v.spec}</div>
                   <div class="text-[11px] font-mono text-[#9A9FA5]">${v.vin}</div>
                 </div>
@@ -1991,17 +2037,158 @@
     }
 
     // =========================================================================
-    // WALK-IN & EMAIL MODALS
+    // WALK-IN (WITH MULTI-FIELD CUSTOMER / CAR / LICENSE PLATE SEARCH) & EMAIL
     // =========================================================================
     function openWalkInModal(preselectId) {
-      const sel = document.getElementById('walkInCustomer');
-      sel.innerHTML = state.customers.map(c =>
-        `<option value="${c.id}" ${(preselectId || state.selectedCustomerId) === c.id ? 'selected' : ''}>${c.name} — ${c.primaryVehicle}</option>`
-      ).join('');
-      renderWalkInChips();
+      state.walkInIsNewProspect = false;
+      state.walkInCustomerId = preselectId || null;
+      const preCust = preselectId ? state.customers.find(c => c.id === preselectId) : null;
+      state.walkInVehicleId = preCust?.vehicles[0]?.id || null;
+
+      document.getElementById('walkInSearchInput').value = '';
+      document.getElementById('walkInNewName').value = '';
+      document.getElementById('walkInNewPhone').value = '';
+      document.getElementById('walkInNewCar').value = '';
+      document.getElementById('walkInNewPlate').value = '';
       document.getElementById('walkInNotes').value = '';
       document.getElementById('walkInFollowup').checked = false;
+
+      syncWalkInPickerUI();
+      renderWalkInChips();
       document.getElementById('walkInModal').classList.remove('hidden');
+
+      if (!state.walkInCustomerId) {
+        setTimeout(() => document.getElementById('walkInSearchInput')?.focus(), 40);
+      }
+    }
+
+    function toggleWalkInNewProspect(prefillQuery) {
+      state.walkInIsNewProspect = !state.walkInIsNewProspect;
+      if (state.walkInIsNewProspect && typeof prefillQuery === 'string' && prefillQuery.trim()) {
+        document.getElementById('walkInNewName').value = prefillQuery.trim();
+      }
+      syncWalkInPickerUI();
+    }
+
+    function clearWalkInSelection() {
+      state.walkInCustomerId = null;
+      state.walkInVehicleId = null;
+      syncWalkInPickerUI();
+      setTimeout(() => document.getElementById('walkInSearchInput')?.focus(), 30);
+    }
+
+    function pickWalkInCustomerVehicle(custId, vehId) {
+      state.walkInCustomerId = custId;
+      const cust = state.customers.find(c => c.id === custId);
+      state.walkInVehicleId = vehId || cust?.vehicles[0]?.id || null;
+      syncWalkInPickerUI();
+      setTimeout(() => document.getElementById('walkInNotes')?.focus(), 30);
+    }
+
+    function syncWalkInPickerUI() {
+      const toggleBtn = document.getElementById('walkInModeToggleBtn');
+      const existingBox = document.getElementById('walkInExistingBox');
+      const newBox = document.getElementById('walkInNewProspectBox');
+      const selectedCard = document.getElementById('walkInSelectedCard');
+      const searchPicker = document.getElementById('walkInSearchPicker');
+
+      if (state.walkInIsNewProspect) {
+        toggleBtn.textContent = 'Search Existing Client Instead';
+        existingBox.classList.add('hidden');
+        newBox.classList.remove('hidden');
+        return;
+      }
+
+      toggleBtn.textContent = '+ New Walk-In Prospect';
+      existingBox.classList.remove('hidden');
+      newBox.classList.add('hidden');
+
+      const cust = state.customers.find(c => c.id === state.walkInCustomerId);
+      if (cust) {
+        const openRo = cust.ros.find(r => r.isOpen);
+        const vehPills = cust.vehicles.map(v => {
+          const activeVeh = (state.walkInVehicleId || cust.vehicles[0]?.id) === v.id;
+          return `
+            <button type="button" onclick="state.walkInVehicleId='${v.id}'; syncWalkInPickerUI()" class="px-2.5 py-1 rounded text-[12px] border transition cursor-pointer flex items-center gap-1.5 ${activeVeh ? 'bg-[#1F1F1F] text-white border-[#1F1F1F]' : 'bg-white text-[#61666B] border-[#DFDFDF] hover:border-[#1F1F1F]'}">
+              <span>${v.ymm}</span>
+              ${v.plate ? `<span class="font-mono text-[11px] opacity-85">[${v.plate}]</span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        selectedCard.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[13.5px] font-semibold text-[#1F1F1F]">${cust.name} <span class="font-normal text-[#61666B]">· ${cust.phones[0]?.value || ''}</span></div>
+              <div class="text-[12px] text-[#61666B]">${openRo ? `Active RO #${openRo.number} (${openRo.status})` : 'Pre-RO / No active RO'}</div>
+            </div>
+            <button type="button" onclick="clearWalkInSelection()" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">Change</button>
+          </div>
+          ${cust.vehicles.length > 0 ? `<div class="mt-2.5 flex flex-wrap gap-1.5">${vehPills}</div>` : ''}
+        `;
+        selectedCard.classList.remove('hidden');
+        searchPicker.classList.add('hidden');
+      } else {
+        selectedCard.classList.add('hidden');
+        searchPicker.classList.remove('hidden');
+        renderWalkInSearchResults(document.getElementById('walkInSearchInput').value || '');
+      }
+    }
+
+    function renderWalkInSearchResults(rawQuery) {
+      const q = (rawQuery || '').trim().toLowerCase();
+      const box = document.getElementById('walkInSearchResults');
+
+      // Flatten customer + vehicle pairs so searching a specific car or license plate highlights that exact vehicle!
+      const matches = [];
+      state.customers.forEach(c => {
+        const openRo = c.ros.find(r => r.isOpen);
+        c.vehicles.forEach(v => {
+          const haystack = [
+            c.name,
+            ...c.phones.map(p => p.value),
+            ...c.emails.map(em => em.value),
+            v.ymm,
+            v.plate || '',
+            v.vin || '',
+            v.spec || '',
+            ...c.ros.map(r => 'ro ' + r.number + ' #' + r.number)
+          ].join(' ').toLowerCase();
+
+          if (!q || haystack.includes(q)) {
+            matches.push({ cust: c, veh: v, openRo });
+          }
+        });
+      });
+
+      if (matches.length === 0) {
+        const escaped = (rawQuery || '').replace(/'/g, "\\'");
+        box.innerHTML = `
+          <div class="p-3.5 text-center space-y-2">
+            <div class="text-[12.5px] text-[#61666B]">No client, vehicle, or plate matching "${rawQuery}"</div>
+            <button type="button" onclick="toggleWalkInNewProspect('${escaped}')" class="px-3.5 py-1.5 rounded-full bg-[#1F1F1F] text-white text-[12px] font-medium cursor-pointer">
+              + Create New Walk-In Prospect
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = matches.map(m => `
+        <button type="button" onclick="pickWalkInCustomerVehicle('${m.cust.id}', '${m.veh.id}')" class="w-full text-left px-3 py-2.5 hover:bg-[#F8F8F8] transition flex items-center justify-between gap-2 cursor-pointer">
+          <div class="min-w-0">
+            <div class="text-[13px] font-semibold text-[#1F1F1F] truncate">
+              ${m.cust.name} <span class="font-normal text-[#61666B]">· ${m.cust.phones[0]?.value || ''}</span>
+            </div>
+            <div class="text-[12px] text-[#33363A] truncate">
+              ${m.veh.ymm} ${m.openRo ? `<span class="text-[#006503] font-medium">· RO #${m.openRo.number}</span>` : ''}
+            </div>
+          </div>
+          <div class="shrink-0 flex items-center gap-1.5">
+            ${m.veh.plate ? `<span class="px-2 py-0.5 rounded bg-[#F2F2F2] border border-[#DFDFDF] text-[11px] font-mono font-semibold text-[#1F1F1F]">${m.veh.plate}</span>` : ''}
+          </div>
+        </button>
+      `).join('');
     }
 
     function renderWalkInChips() {
@@ -2015,10 +2202,48 @@
     }
 
     function submitWalkIn() {
-      const custId = document.getElementById('walkInCustomer').value;
+      let custId = state.walkInCustomerId;
+      let cust = null;
+      let vehLabel = '';
+
+      if (state.walkInIsNewProspect) {
+        const name = document.getElementById('walkInNewName').value.trim() || 'Walk-In Prospect';
+        const contact = document.getElementById('walkInNewPhone').value.trim() || 'Counter Walk-In';
+        const car = document.getElementById('walkInNewCar').value.trim() || 'Vehicle TBD';
+        const plate = document.getElementById('walkInNewPlate').value.trim().toUpperCase();
+
+        custId = 'cust_walkin_' + Date.now();
+        const vehId = 'veh_walkin_' + Date.now();
+        cust = {
+          id: custId,
+          name: `${name} (Pre-RO Walk-In)`,
+          status: 'provisional_lead',
+          shopmonkeyId: null,
+          primaryVehicle: car,
+          phones: [{ label: 'Contact', value: contact }],
+          emails: [],
+          silenceDays: 0,
+          silenceLabel: 'Walked In Today',
+          silenceState: 'healthy',
+          vehicles: [{ id: vehId, ymm: car, plate: plate || null, vin: 'Pre-RO Walk-In', spec: 'Front Counter Intake' }],
+          ros: [],
+          briefing: `Walk-in prospect (${car}${plate ? ', Plate ' + plate : ''}) logged at front counter.`
+        };
+        state.customers.unshift(cust);
+        vehLabel = `${car}${plate ? ' [' + plate + ']' : ''}`;
+      } else {
+        if (!custId) {
+          showToast('Select who walked in from the search list (or click + New Walk-In Prospect).');
+          document.getElementById('walkInSearchInput')?.focus();
+          return;
+        }
+        cust = state.customers.find(c => c.id === custId);
+        const veh = cust?.vehicles.find(v => v.id === state.walkInVehicleId) || cust?.vehicles[0];
+        vehLabel = veh ? `${veh.ymm}${veh.plate ? ' [' + veh.plate + ']' : ''}` : '';
+      }
+
       const notes = document.getElementById('walkInNotes').value.trim() || 'Counter visit logged.';
       const needsFu = document.getElementById('walkInFollowup').checked;
-      const cust = state.customers.find(c => c.id === custId);
       const openRo = cust?.ros.find(r => r.isOpen);
 
       state.events.unshift({
@@ -2028,9 +2253,9 @@
         roNumber: openRo ? openRo.number : null,
         scope: 'customer',
         channel: 'walk_in',
-        channelLabel: `Front Counter · ${state.walkInSelectedChip}`,
+        channelLabel: `Front Counter · ${state.walkInSelectedChip}${vehLabel ? ' · ' + vehLabel : ''}`,
         timeLabel: 'Just now',
-        actor: `${cust.name} (In Person)`,
+        actor: `${cust.name.replace(' (Pre-RO Walk-In)', '')} (In Person)`,
         needsFollowup: needsFu,
         followupReason: needsFu ? `Walk-in (${state.walkInSelectedChip}) follow-up` : null,
         summary: notes

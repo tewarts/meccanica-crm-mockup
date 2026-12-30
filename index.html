@@ -95,10 +95,11 @@
     <main id="mainContent" class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-8"></main>
 
     <!-- FLOATING PROTOTYPE SIMULATOR PILL -->
-    <div class="fixed bottom-4 left-4 z-30 flex items-center gap-1.5 bg-[#1F1F1F] text-white px-3.5 py-1.5 rounded-full shadow-lg text-xs">
-      <span class="text-[#C0C0C0] pr-1">Demo Call:</span>
+    <div class="fixed bottom-4 left-4 z-30 flex flex-wrap items-center gap-1.5 bg-[#1F1F1F] text-white px-3.5 py-1.5 rounded-full shadow-lg text-xs">
+      <span class="text-[#C0C0C0] pr-1">Demo:</span>
       <button onclick="triggerSimulatedCall('customer')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer">Ring Client</button>
       <button onclick="triggerSimulatedCall('vendor')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer">Ring Supplier</button>
+      <button onclick="simulateAutoSubletEvent()" class="px-2.5 py-1 rounded-full bg-[#18442C] hover:bg-[#006503] text-[#47EB94] font-medium transition cursor-pointer">Sim Sublet Auto-Update</button>
     </div>
 
     <!-- TOAST NOTIFICATION -->
@@ -411,6 +412,7 @@
       subletFilter: 'all',        // 'all' | 'offsite_part' | 'onsite_specialist' | 'attention'
       expandedSubletIds: { 'sub_360_f1': true },
       subletModalMode: 'offsite_part',
+      subletSimStep: 0,
       walkInSelectedChip: 'Drop-Off',
       walkInCustomerId: null,
       walkInVehicleId: null,
@@ -552,6 +554,7 @@
           phone: '(310) 555-0192',
           email: 'service@scuderiahydraulics.com',
           stage: 'Return Transit',
+          autoProvenance: 'Auto-updated via Inbound Call · Today 11:45 AM',
           isAttention: false,
           etaLabel: 'Arrives Tomorrow AM',
           logistics: 'Outbound: UPS 1Z88412 · Return: UPS 1Z999AA1',
@@ -571,6 +574,7 @@
           phone: '(650) 323-0243',
           email: 'info@paspeedo.com',
           stage: 'At Vendor · 2d Overdue',
+          autoProvenance: 'Auto-tracked from Call ETA (Dec 28) · Overdue Watch',
           isAttention: true,
           etaLabel: 'Promised Dec 28 (2d overdue)',
           logistics: 'Hand-delivered by runner · Tag #PAS-4419',
@@ -590,6 +594,7 @@
           phone: '(650) 440-8810',
           email: 'tyler@peninsulafilm.com',
           stage: 'Scheduled On-Site',
+          autoProvenance: 'Auto-updated via Email · Yesterday 4:10 PM',
           isAttention: false,
           etaLabel: 'Fri Jan 2 · 9:30 AM',
           logistics: 'ISSIMI Bay 2 · Prereq: Fresh bumper valance mounted & washed',
@@ -609,6 +614,7 @@
           phone: '(888) 412-0990',
           email: 'orders@stickyrx.com',
           stage: 'Quoted (Awaiting Drop-Off)',
+          autoProvenance: 'Auto-extracted from Outbound Call · Today 9:40 AM',
           isAttention: true,
           etaLabel: '5-business-day turnaround',
           logistics: 'Quote #SRX-902 · Ship FedEx Priority once car drops off',
@@ -2188,10 +2194,109 @@
       const pool = s.mode === 'offsite_part' ? offsiteStages : onsiteStages;
       const curIdx = pool.indexOf(s.stage);
       s.stage = pool[(curIdx + 1) % pool.length];
+      s.autoProvenance = 'Manual override · Just now';
       if (s.stage === 'Back at ISSIMI' || s.stage === 'Completed') {
         s.isAttention = false;
       }
-      showToast(`Sublet updated -> ${s.stage}`);
+      showToast(`Manual stage override -> ${s.stage}`);
+      render();
+    }
+
+    // Simulates live autonomous sublet state transitions driven by Vendor SMS, Email, and Call!
+    function simulateAutoSubletEvent() {
+      const step = state.subletSimStep % 3;
+      state.subletSimStep += 1;
+      state.activeView = 'board';
+      state.boardTab = 'sublets';
+      state.subletFilter = 'all';
+
+      if (step === 0) {
+        // 1) Vendor SMS from Mobile PPF Subcontractor -> Auto-flips to "On-Site In Bay"
+        const s = state.subletJobs.find(x => x.id === 'sub_993_ppf');
+        if (s) {
+          s.stage = 'On-Site In Bay';
+          s.etaLabel = 'In Bay 2 Now';
+          s.autoProvenance = 'Auto-updated via Vendor SMS · Just now';
+          s.isAttention = false;
+          state.expandedSubletIds[s.id] = true;
+          state.events.unshift({
+            id: 'evt_autosms_' + Date.now(),
+            customerId: s.customerId,
+            roId: s.roId,
+            roNumber: s.roNumber,
+            subletId: s.id,
+            scope: 'vendor',
+            channel: 'vendor_sms',
+            channelLabel: 'Vendor SMS · Auto-Parsed by GPU 1',
+            timeLabel: 'Just now',
+            actor: 'Tyler · Peninsula Concours Film (SMS)',
+            needsFollowup: false,
+            summary: 'Wrapped up morning job early — pulling into 952 Bransten Rd right now with the plotted 993 C4S front clip Xpel kit for Bay 2.'
+          });
+          showToast('Inbound Vendor SMS -> GPU 1 auto-updated 993 PPF sublet to "On-Site In Bay"!');
+        }
+      } else if (step === 1) {
+        // 2) Vendor Email to service@issimi.com -> Clears 2d Overdue & sets Return Transit
+        const s = state.subletJobs.find(x => x.id === 'sub_993_gauge');
+        if (s) {
+          s.stage = 'Return Transit';
+          s.etaLabel = 'Runner Delivering Today 2:00 PM';
+          s.logistics = 'Calibration passed · Runner en route (#PAS-4419)';
+          s.autoProvenance = 'Auto-updated via Email (service@) · Just now';
+          s.isAttention = false;
+          state.expandedSubletIds[s.id] = true;
+          state.events.unshift({
+            id: 'evt_autoemail_' + Date.now(),
+            customerId: s.customerId,
+            roId: s.roId,
+            roNumber: s.roNumber,
+            subletId: s.id,
+            scope: 'vendor',
+            channel: 'direct_email',
+            channelLabel: 'Email · service@issimi.com (Auto-Parsed)',
+            timeLabel: 'Just now',
+            actor: 'Hartmut · Palo Alto Speedometer',
+            subject: 'Tag #PAS-4419 Ready — 993 Oil Temp Combo Gauge',
+            needsFollowup: false,
+            summary: '993 combo gauge stepper overhaul and temp curve calibration finished. Our afternoon runner is dropping it at ISSIMI by 2:00 PM today ($680 final).'
+          });
+          showToast('Inbound Email -> GPU 1 cleared Overdue flag & set 993 Gauge to "Return Transit"!');
+        }
+      } else {
+        // 3) Vendor Call via calld -> Sets Scuderia Hydraulics F1 Actuator to "Back at ISSIMI" / Sticky RX to "At Vendor"
+        const s = state.subletJobs.find(x => x.id === 'sub_488_sticky');
+        if (s) {
+          s.stage = 'At Vendor';
+          s.etaLabel = 'Return Ship Tue Jan 6';
+          s.logistics = 'Received at Sticky RX · Return FedEx #7748192004 queued';
+          s.autoProvenance = 'Auto-updated via Vendor Call · Just now';
+          s.isAttention = false;
+          state.expandedSubletIds[s.id] = true;
+          state.events.unshift({
+            id: 'evt_autocall_' + Date.now(),
+            customerId: s.customerId,
+            roId: s.roId,
+            roNumber: s.roNumber,
+            subletId: s.id,
+            scope: 'vendor',
+            channel: 'call',
+            channelLabel: 'Inbound Sublet Call · 01:22 (Auto-Parsed)',
+            timeLabel: 'Just now',
+            actor: 'Sticky RX Refinishing (Paul)',
+            duration: '01:22',
+            caConsentOk: true,
+            legalHold: false,
+            audioDaysLeft: 90,
+            needsFollowup: false,
+            summary: 'Confirmed box of 488 GTB HVAC & steering switches arrived; stripping soft-touch coating today and shipping back Tuesday via FedEx #7748192004.',
+            bullets: ['Status auto-transitioned to At Vendor; return FedEx tracking #7748192004 captured.'],
+            utterances: [
+              { speaker: 'external', ts: '00:04', text: 'Hey ISSIMI, Paul at Sticky RX — got the 488 switch set unpacked, going into laser prep today and shipping back Tuesday under FedEx 7748192004.' }
+            ]
+          });
+          showToast('Vendor Call -> GPU 1 auto-updated 488 Switch Refinishing to "At Vendor" + saved FedEx tracking!');
+        }
+      }
       render();
     }
 
@@ -2269,6 +2374,7 @@
         phone: matchedOrg ? matchedOrg.phone : '(650) 555-0100',
         email: matchedOrg ? `service@${matchedOrg.domain}` : 'vendor@partner.com',
         stage: state.subletModalMode === 'offsite_part' ? 'At Vendor' : 'Scheduled On-Site',
+        autoProvenance: 'Watching calls, service@ emails & vendor texts for updates',
         isAttention: false,
         etaLabel: eta,
         logistics: logist,
@@ -2289,6 +2395,24 @@
       if (!input || !input.value.trim()) return;
       const s = state.subletJobs.find(x => x.id === subletId);
       if (!s) return;
+      const txt = input.value.trim();
+      const lower = txt.toLowerCase();
+
+      // Simulate GPU 1 automatic status extraction on outbound/inbound vendor SMS!
+      if (lower.includes('ship') || lower.includes('1z') || lower.includes('fedex') || lower.includes('ups')) {
+        s.stage = 'Return Transit';
+        s.logistics = txt;
+        s.isAttention = false;
+        s.autoProvenance = 'Auto-updated via Vendor SMS · Just now';
+      } else if (lower.includes('arrived') || lower.includes('received') || lower.includes('back')) {
+        s.stage = s.mode === 'offsite_part' ? 'Back at ISSIMI' : 'Completed';
+        s.isAttention = false;
+        s.autoProvenance = 'Auto-updated via Vendor SMS · Just now';
+      } else if (lower.includes('bay') || lower.includes('here') || lower.includes('on site')) {
+        s.stage = 'On-Site In Bay';
+        s.isAttention = false;
+        s.autoProvenance = 'Auto-updated via Vendor SMS · Just now';
+      }
 
       state.events.unshift({
         id: 'evt_subnote_' + Date.now(),
@@ -2297,15 +2421,15 @@
         roNumber: s.roNumber,
         subletId: s.id,
         scope: 'vendor',
-        channel: 'walk_in',
-        channelLabel: 'Sublet Log · Update',
+        channel: 'vendor_sms',
+        channelLabel: 'Vendor SMS · Auto-Parsed',
         timeLabel: 'Just now',
-        actor: `${s.vendorName} (${s.title})`,
+        actor: `ISSIMI <-> ${s.vendorName} (SMS)`,
         needsFollowup: false,
-        summary: input.value.trim()
+        summary: txt
       });
       input.value = '';
-      showToast('Logged update to sublet & Repair Order timeline.');
+      showToast('Vendor SMS logged & evaluated by GPU 1 status engine.');
       render();
     }
 
@@ -2413,7 +2537,7 @@
         <div class="max-w-6xl mx-auto space-y-6">
           ${headerHtml}
 
-          <!-- Sublet Filter Strip -->
+          <!-- Sublet Filter Strip & Autonomous Status Banner -->
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               ${[
@@ -2425,7 +2549,12 @@
                 <button onclick="state.subletFilter='${f.id}'; render()" class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer ${state.subletFilter === f.id ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${f.label}</button>
               `).join('')}
             </div>
-            <div class="text-[12px] text-[#61666B]">Click any sublet row to view consolidated calls, emails &amp; tracking</div>
+            <div class="flex items-center gap-3">
+              <span class="text-[12px] text-[#61666B] hidden sm:inline">Statuses auto-update from vendor calls, emails &amp; texts</span>
+              <button onclick="simulateAutoSubletEvent()" class="px-3.5 py-1.5 rounded-full border border-[#18442C] text-[#18442C] hover:bg-[#18442C] hover:text-white transition text-[12px] font-semibold cursor-pointer">
+                Sim Incoming Vendor SMS / Email
+              </button>
+            </div>
           </div>
 
           <!-- Sublets Gallery Sheet -->
@@ -2455,6 +2584,7 @@
 
                           <div class="text-[15.5px] font-semibold text-[#1F1F1F]">${s.title}</div>
                           <div class="text-[12.5px] text-[#61666B]">${s.logistics}</div>
+                          <div class="text-[11.5px] text-[#006503] font-medium pt-0.5">${s.autoProvenance || 'Auto-synced from vendor comms'}</div>
                         </div>
 
                         <!-- Right Status, ETA, Cost & Thread Count -->
@@ -2467,8 +2597,8 @@
                             <div class="text-[12px] text-[#61666B]">${linkedComms.length} consolidated comm${linkedComms.length === 1 ? '' : 's'} ${isOpen ? '▾' : '▸'}</div>
                           </div>
 
-                          <button onclick="event.stopPropagation(); advanceSubletStage('${s.id}')" title="Click to advance stage" class="px-3 py-1 rounded-full text-[12px] font-semibold border transition cursor-pointer ${s.isAttention ? 'border-[#A98000] text-[#A98000] bg-white' : 'border-[#1F1F1F] text-[#1F1F1F] bg-white hover:bg-[#1F1F1F] hover:text-white'}">
-                            ${s.stage} &circlearrowright;
+                          <button onclick="event.stopPropagation(); advanceSubletStage('${s.id}')" title="Auto-updated by AI · Click only for manual override" class="px-3 py-1 rounded-full text-[12px] font-semibold border transition cursor-pointer ${s.isAttention ? 'border-[#A98000] text-[#A98000] bg-white' : 'border-[#18442C] text-[#18442C] bg-[#F2F7F4] hover:bg-[#18442C] hover:text-white'}">
+                            ${s.stage}
                           </button>
 
                           ${s.costCents ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(s.costCents)}</span>` : ''}
@@ -2510,11 +2640,11 @@
                                 </div>`
                             }
 
-                            <!-- Quick Inline Tracking / Status Note Logger -->
+                            <!-- Direct Vendor SMS / Note Input (Auto-parsed by GPU 1) -->
                             <div class="pt-3 border-t border-[#EDEDED] flex items-center gap-2">
-                              <input id="subNote_${s.id}" type="text" placeholder="Log tracking #, bench-test update, or bay schedule note..." onkeydown="if(event.key==='Enter') logQuickSubletNote('${s.id}')" class="flex-1 bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[12.5px]" />
+                              <input id="subNote_${s.id}" type="text" placeholder="Send vendor SMS (e.g. 'Shipped UPS 1Z...' or 'Pulling into Bay 2' auto-updates status)..." onkeydown="if(event.key==='Enter') logQuickSubletNote('${s.id}')" class="flex-1 bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[12.5px]" />
                               <button onclick="logQuickSubletNote('${s.id}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer shrink-0">
-                                Log Update
+                                Send Vendor SMS
                               </button>
                             </div>
                           </div>

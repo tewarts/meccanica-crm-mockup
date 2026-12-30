@@ -76,13 +76,13 @@
           <div id="searchDropdown" class="hidden absolute left-0 right-0 top-12 bg-white border border-[#DFDFDF] rounded-[8px] shadow-2xl overflow-hidden z-40 max-h-[420px] overflow-y-auto"></div>
         </div>
 
-        <!-- Header Right: Partners Directory Drawer + Station/User Pill + Primary Walk-In CTA -->
+        <!-- Header Right: Partners Directory Drawer + Role/Station Pill + Primary Walk-In CTA -->
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button onclick="toggleStationUser()" id="stationUserPill" title="Click to switch active counter user &amp; paired Yealink DECT handset" class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F8F8F8] hover:bg-[#EDEDED] border border-[#DFDFDF] text-[12px] text-[#1F1F1F] cursor-pointer transition">
+          <button onclick="toggleStationUser()" id="stationUserPill" title="Click to cycle role: Service Writer -> Shop Manager -> Bay Technician (RBAC)" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F8F8F8] hover:bg-[#EDEDED] border border-[#DFDFDF] text-[12px] text-[#1F1F1F] cursor-pointer transition">
             <span class="w-2 h-2 rounded-full bg-[#006503]"></span>
             <span id="stationUserLabel">Writer · Counter DECT</span>
           </button>
-          <button onclick="openPartnersDrawer()" class="px-3.5 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12.5px] font-medium text-[#1F1F1F] cursor-pointer whitespace-nowrap transition">
+          <button onclick="openPartnersDrawer()" class="hidden sm:inline-flex px-3.5 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12.5px] font-medium text-[#1F1F1F] cursor-pointer whitespace-nowrap transition">
             Partners
           </button>
           <button onclick="openWalkInModal()" class="bg-[#006503] hover:opacity-85 transition-opacity text-white text-[13px] font-medium tracking-[0.02em] px-4 py-2 rounded-[6.4px] cursor-pointer whitespace-nowrap">
@@ -109,6 +109,7 @@
       <button onclick="triggerSimulatedCall('customer')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer">Ring Client (Mode A)</button>
       <button onclick="triggerSimulatedCall('vendor')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer">Dial Supplier IVR (Mode B)</button>
       <button onclick="simulateAutoSubletEvent()" class="px-2.5 py-1 rounded-full bg-[#18442C] hover:bg-[#006503] text-[#47EB94] font-medium transition cursor-pointer">Sim Sublet Proposal</button>
+      <button onclick="toggleStationUser()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer">Cycle Role (Tech RBAC)</button>
     </div>
 
     <!-- TOAST NOTIFICATION -->
@@ -126,7 +127,7 @@
             <p class="text-[12.5px] text-[#61666B] mt-0.5">Parts counters, sublet specialists, and claim adjusters (drives `&lt;1ms` SQL caller ID &amp; CIPA Mode A/B).</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="toggleAddPartnerForm()" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">+ Add Partner</button>
+            <button id="partnersAddBtn" onclick="toggleAddPartnerForm()" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">+ Add Partner</button>
             <button onclick="closePartnersDrawer()" class="text-[#61666B] hover:text-[#1F1F1F] text-lg cursor-pointer px-1.5">&times;</button>
           </div>
         </div>
@@ -358,7 +359,7 @@
     const state = {
       activeView: 'desk', // 3 Consolidated Core Views: 'desk' | 'workspace' | 'board'
       deskFilter: 'all',  // 'all' | 'review' | 'followup' | 'exceptions'
-      currentUser: { id: 'usr_writer', label: 'Writer · Counter DECT', sip: 'sip:writer1' },
+      currentUser: { id: 'usr_writer', role: 'service_writer', label: 'Writer · Counter DECT', sip: 'sip:writer1' },
       partnersDrawerOpen: false,
       partnerAddOpen: false,
       clientListFilter: 'active',
@@ -883,7 +884,17 @@
         .replace(/'/g, '&#39;');
     }
 
+    function isTech() {
+      return state.currentUser.role === 'technician';
+    }
+
+    function redactForTech(str) {
+      if (!isTech() || !str) return str;
+      return String(str).replace(/\$[0-9,]+(\.[0-9]{2})?(\/hr)?/g, '[Redacted]');
+    }
+
     function fmtMoney(cents) {
+      if (isTech()) return '—';
       if (cents == null) return '—';
       return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
@@ -897,14 +908,20 @@
     }
 
     function toggleStationUser() {
-      if (state.currentUser.id === 'usr_writer') {
-        state.currentUser = { id: 'usr_manager', label: 'Manager · Office DECT', sip: 'sip:manager' };
+      if (state.currentUser.role === 'service_writer') {
+        state.currentUser = { id: 'usr_manager', role: 'shop_manager', label: 'Manager · Office DECT', sip: 'sip:manager' };
+      } else if (state.currentUser.role === 'shop_manager') {
+        state.currentUser = { id: 'usr_tech', role: 'technician', label: 'Tech · Bay Tablet (CF SSO)', sip: 'none' };
       } else {
-        state.currentUser = { id: 'usr_writer', label: 'Writer · Counter DECT', sip: 'sip:writer1' };
+        state.currentUser = { id: 'usr_writer', role: 'service_writer', label: 'Writer · Counter DECT', sip: 'sip:writer1' };
       }
       const lbl = document.getElementById('stationUserLabel');
       if (lbl) lbl.textContent = state.currentUser.label;
-      showToast(`Session bound to ${state.currentUser.label} (${state.currentUser.sip}@issimi.sip.us1.twilio.com)`);
+      if (isTech()) {
+        showToast('Switched to Technician RBAC (crm.issimi.com CF Zero Trust) — wholesale margins, audio & external blasts restricted.');
+      } else {
+        showToast(`Session bound to ${state.currentUser.label} (${state.currentUser.sip}@issimi.sip.us1.twilio.com)`);
+      }
       render();
     }
 
@@ -1140,18 +1157,19 @@
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#33363A]">
                 <span class="inline-flex items-center gap-1.5 text-[#006503] font-semibold">
                   <span class="w-2 h-2 rounded-full bg-[#006503]"></span>
-                  <span>DECT W70B: writer1 &amp; manager Live</span>
+                  <span>crm.issimi.com: CF Access Zero Trust (+ LAN :8443)</span>
                 </span>
+                <span class="text-[#DFDFDF]">|</span>
+                <span>DECT W70B: <strong class="font-medium text-[#1F1F1F]">writer1 &amp; manager Live</strong></span>
                 <span class="text-[#DFDFDF]">|</span>
                 <span>Shopmonkey CDC: <strong class="font-medium text-[#1F1F1F]">Active</strong></span>
                 <span class="text-[#DFDFDF]">|</span>
-                <span>service@issimi.com: <strong class="font-medium text-[#1F1F1F]">Synced</strong></span>
-                <span class="text-[#DFDFDF]">|</span>
                 <span>Local AI: <strong class="font-medium text-[#18442C]">${escHtml(state.localAiLeaseLabel)}</strong></span>
                 <span class="text-[#DFDFDF]">|</span>
-                <span>Off-Site Restic: <strong class="font-medium text-[#1F1F1F]">38m ago</strong></span>
+                <span>Restic: <strong class="font-medium text-[#1F1F1F]">38m ago</strong></span>
               </div>
               <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">San Carlos Command Desk</h1>
+              ${isTech() ? `<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F2F7F4] border border-[#18442C]/25 text-[#18442C] text-[12px] font-medium mt-1">Technician RBAC View · Search, Walk-In Intake, Bay/Sublet Status &amp; Internal Notes Active (Wholesale margins &amp; outbound client blasts hidden)</div>` : ''}
             </div>
 
             <div class="flex items-center gap-7 text-left shrink-0">
@@ -1203,7 +1221,7 @@
                         </div>
                         <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-[#DFDFDF] text-[#18442C]">${escHtml(cp.consentBadge)}</span>
                       </div>
-                      <div class="text-[13.5px] text-[#1F1F1F]">${escHtml(cp.summary)}</div>
+                      <div class="text-[13.5px] text-[#1F1F1F]">${escHtml(redactForTech(cp.summary))}</div>
                       ${cp.quotes.length > 0 ? `
                         <div class="space-y-1.5">
                           ${cp.quotes.map((q, idx) => `
@@ -1211,20 +1229,21 @@
                               <div>
                                 <span class="font-semibold text-[#1F1F1F]">${escHtml(q.description)}</span>
                                 <span class="font-mono text-[#61666B] ml-1">(${escHtml(q.partNumber)})</span>
-                                <span class="text-[#61666B]"> · ${fmtMoney(q.costCents)} wholesale · ${escHtml(q.eta)}</span>
+                                <span class="text-[#61666B]">${isTech() ? '' : ' · ' + fmtMoney(q.costCents) + ' wholesale'} · ${escHtml(q.eta)}</span>
                               </div>
                               <span class="px-2 py-0.5 rounded bg-[#18442C] text-white text-[11px]">RO #${escHtml(q.roNumber)}</span>
                             </div>
                           `).join('')}
                         </div>
                       ` : ''}
+                      ${isTech() ? `<div class="text-[11.5px] text-[#61666B]">Writer / Manager confirms financial quote proposals.</div>` : `
                       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <button onclick="dismissStagedCallProposal('${cp.id}', true)" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">File as General Vendor Call (0 ROs)</button>
                         <div class="flex items-center gap-2">
                           <button onclick="dismissStagedCallProposal('${cp.id}', false)" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] cursor-pointer">Dismiss</button>
                           <button onclick="approveStagedCallProposal('${cp.id}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Approve &amp; Confirm (${cp.quotes.length || 1}) &check;</button>
                         </div>
-                      </div>
+                      </div>`}
                     </div>
                   `).join('') : ''}
 
@@ -1237,7 +1256,7 @@
                           <span class="font-semibold text-[#18442C]">Staged Sublet Proposal · ${escHtml(sub.vendorName)} &rarr; ${escHtml(sub.vehicleYmm)}${sub.roNumber ? ' (RO #' + escHtml(sub.roNumber) + ')' : ''}</span>
                           <span class="px-2 py-0.5 rounded bg-white border border-[#DFDFDF] text-[11px] font-mono text-[#61666B]">${escHtml(sp.checksumBadge)}</span>
                         </div>
-                        <div class="text-[13px] text-[#33363A] italic bg-white p-2.5 rounded border border-[#EDEDED]">&ldquo;${escHtml(sp.verbatim)}&rdquo; <span class="not-italic text-[11.5px] text-[#9A9FA5]">— ${escHtml(sp.sourceLabel)}</span></div>
+                        <div class="text-[13px] text-[#33363A] italic bg-white p-2.5 rounded border border-[#EDEDED]">&ldquo;${escHtml(redactForTech(sp.verbatim))}&rdquo; <span class="not-italic text-[11.5px] text-[#9A9FA5]">— ${escHtml(sp.sourceLabel)}</span></div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                           <span class="text-[12.5px] text-[#1F1F1F]">Proposed Stage: <strong class="text-[#006503]">${escHtml(sp.proposedStage)}</strong> · ETA: <strong>${escHtml(sp.proposedEta)}</strong></span>
                           <div class="flex items-center gap-2">
@@ -1279,12 +1298,12 @@
                             ${e.roNumber ? `<span class="text-[12px] text-[#61666B]">· RO #${escHtml(e.roNumber)}</span>` : `<span class="text-[12px] text-[#A98000]">· Pre-RO Lead</span>`}
                             <span class="text-[12px] text-[#9A9FA5]">· ${escHtml(e.timeLabel)}</span>
                           </div>
-                          <div class="text-[13px] text-[#1F1F1F] pl-4">${escHtml(e.followupReason)}</div>
+                          <div class="text-[13px] text-[#1F1F1F] pl-4">${escHtml(redactForTech(e.followupReason))}</div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0 pl-4 sm:pl-0">
-                          ${cust ? `<button onclick="openSmsModal('${cust.id}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
+                          ${cust && !isTech() ? `<button onclick="openSmsModal('${cust.id}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
                           ${cust ? `<button onclick="openCustomerInWorkspace('${cust.id}', 'all')" class="px-3 py-1 rounded-full border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white transition text-[12px] font-semibold cursor-pointer">Open</button>` : ''}
-                          <button onclick="resolveFollowup('${e.id}')" class="px-3 py-1 rounded-[6.4px] bg-[#18442C] hover:bg-[#006503] text-white text-[12px] cursor-pointer">Resolve</button>
+                          ${!isTech() ? `<button onclick="resolveFollowup('${e.id}')" class="px-3 py-1 rounded-[6.4px] bg-[#18442C] hover:bg-[#006503] text-white text-[12px] cursor-pointer">Resolve</button>` : ''}
                         </div>
                       </div>
                     `;
@@ -1330,7 +1349,7 @@
                             <span class="w-2 h-2 rounded-full ${dot}"></span>
                             <span>${escHtml(c.silenceLabel)}</span>
                           </span>
-                          ${ro ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-0.5 rounded-[5px]">${fmtMoney(ro.estCents)}</span>` : ''}
+                          ${ro && !isTech() ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-0.5 rounded-[5px]">${fmtMoney(ro.estCents)}</span>` : ''}
                         </div>
                       </div>
                     `;
@@ -1359,7 +1378,7 @@
                       <div class="text-[12px] text-[#61666B]">
                         ${escHtml(e.channelLabel)} ${e.roNumber ? `· RO #${escHtml(e.roNumber)}` : ''} ${cust ? `· ${escHtml(cust.primaryVehicle)}` : ''}
                       </div>
-                      <p class="text-[13px] text-[#33363A] leading-relaxed line-clamp-2">${escHtml(e.summary)}</p>
+                      <p class="text-[13px] text-[#33363A] leading-relaxed line-clamp-2">${escHtml(redactForTech(e.summary))}</p>
                     </div>
                   `;
                 }).join('')}
@@ -1663,6 +1682,10 @@
     }
 
     function openSmsModal(custId) {
+      if (isTech()) {
+        showToast('RBAC (403): Outbound client SMS drafting is restricted to Service Writers & Managers.');
+        return;
+      }
       const cust = state.customers.find(c => c.id === (custId || state.selectedCustomerId));
       if (!cust) return;
       window.__smsTargetCustId = cust.id;
@@ -1952,9 +1975,11 @@
                       <span class="text-[12px] text-[#61666B]">${r.status}</span>
                     </div>
                     <div class="mt-2 flex items-center justify-between gap-2">
-                      <span class="inline-block bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">
-                        Est: ${fmtMoney(r.estCents)} · Auth: ${fmtMoney(r.authCents)}
-                      </span>
+                      ${isTech()
+                        ? `<span class="text-[11.5px] text-[#61666B]">Financial totals hidden (Tech RBAC)</span>`
+                        : `<span class="inline-block bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">
+                             Est: ${fmtMoney(r.estCents)} · Auth: ${fmtMoney(r.authCents)}
+                           </span>`}
                       <span onclick="event.stopPropagation(); showToast('Opens RO #${r.number} directly in Shopmonkey.')" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline">SM &nearr;</span>
                     </div>
                   </div>
@@ -1981,16 +2006,18 @@
 
                 <!-- Action Pills: Call, Draft SMS, Email, Walk-In -->
                 <div class="flex items-center gap-2 flex-wrap">
-                  <button onclick="dialHandset('${escHtml(cust.name)}', '${escHtml(cust.phones[0]?.value || '')}')" class="px-3.5 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">
-                    Call
-                  </button>
-                  <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
-                    Draft SMS
-                  </button>
-                  <button onclick="openEmailModal('${cust.id}', '${escHtml(cust.emails[0]?.value || '')}', 'ISSIMI Meccanica — ${escHtml(cust.primaryVehicle)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
-                    Email
-                  </button>
-                  <button onclick="openWalkInModal('${cust.id}')" class="px-3 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] text-[#61666B] hover:text-[#1F1F1F] transition cursor-pointer">
+                  ${!isTech() ? `
+                    <button onclick="dialHandset('${escHtml(cust.name)}', '${escHtml(cust.phones[0]?.value || '')}')" class="px-3.5 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">
+                      Call
+                    </button>
+                    <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                      Draft SMS
+                    </button>
+                    <button onclick="openEmailModal('${cust.id}', '${escHtml(cust.emails[0]?.value || '')}', 'ISSIMI Meccanica — ${escHtml(cust.primaryVehicle)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                      Email
+                    </button>
+                  ` : ''}
+                  <button onclick="openWalkInModal('${cust.id}')" class="px-3 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] text-[#1F1F1F] font-medium transition cursor-pointer">
                     + Walk-In
                   </button>
                 </div>
@@ -2046,13 +2073,13 @@
           ${state.rightDrawerTab === 'briefing' ? `
             <div class="bg-[#183029] text-white rounded-[8px] p-6 space-y-4">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] uppercase tracking-[0.12em] text-[#47EB94] font-medium">Catch Me Up · Gemini 4 Neon</span>
-                <button onclick="showToast('Regenerated internal briefing via gemini-4-neon (store=false ZDR, briefing_input_version bumped).')" class="text-[11px] text-white/65 hover:text-white cursor-pointer">&#8635; Regenerate</button>
+                <span class="text-[11px] uppercase tracking-[0.12em] text-[#47EB94] font-medium">${isTech() ? 'Bay Briefing · Tech RBAC' : 'Catch Me Up · Gemini 4 Neon'}</span>
+                ${!isTech() ? `<button onclick="showToast('Regenerated internal briefing via gemini-4-neon (store=false ZDR, briefing_input_version bumped).')" class="text-[11px] text-white/65 hover:text-white cursor-pointer">&#8635; Regenerate</button>` : ''}
               </div>
-              <div class="text-[10.5px] uppercase tracking-wider text-white/50">Internal Staff Only · Wholesale Costs Visible Here</div>
-              <p class="text-[14px] font-light leading-[1.75] text-white/95">${escHtml(cust.briefing)}</p>
+              <div class="text-[10.5px] uppercase tracking-wider text-white/50">${isTech() ? 'Wholesale Margins &amp; Dollars Stripped by API' : 'Writer / Manager View · Wholesale Costs Visible Here'}</div>
+              <p class="text-[14px] font-light leading-[1.75] text-white/95">${escHtml(redactForTech(cust.briefing))}</p>
 
-              ${state.deepAuditOpen[cust.id] ? `
+              ${!isTech() && state.deepAuditOpen[cust.id] ? `
                 <div class="p-3.5 rounded-[6px] bg-white/10 border border-white/15 space-y-1.5 text-[12.5px]">
                   <div class="text-[10.5px] uppercase tracking-[0.1em] text-[#47EB94] font-semibold">Deep Case Audit · Gemini 4 Carbon</div>
                   <div class="text-white/90 leading-relaxed">
@@ -2061,17 +2088,19 @@
                 </div>
               ` : ''}
 
-              <div class="pt-2 flex flex-wrap items-center gap-2">
-                <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-2 rounded-full bg-white text-[#183029] hover:opacity-90 transition text-[12px] font-semibold cursor-pointer">
-                  Draft Redacted SMS
-                </button>
-                <button onclick="draftCustomerUpdate('${cust.id}')" class="px-3.5 py-2 rounded-full border border-white/40 hover:bg-white hover:text-[#183029] transition text-[12px] font-semibold cursor-pointer">
-                  Draft Redacted Email
-                </button>
-                <button onclick="state.deepAuditOpen['${cust.id}'] = !state.deepAuditOpen['${cust.id}']; render()" class="px-3 py-2 rounded-full border border-white/25 hover:border-white/60 text-white/85 text-[11.5px] cursor-pointer">
-                  ${state.deepAuditOpen[cust.id] ? 'Hide Carbon Audit' : 'Deep Audit (Carbon)'}
-                </button>
-              </div>
+              ${!isTech() ? `
+                <div class="pt-2 flex flex-wrap items-center gap-2">
+                  <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-2 rounded-full bg-white text-[#183029] hover:opacity-90 transition text-[12px] font-semibold cursor-pointer">
+                    Draft Redacted SMS
+                  </button>
+                  <button onclick="draftCustomerUpdate('${cust.id}')" class="px-3.5 py-2 rounded-full border border-white/40 hover:bg-white hover:text-[#183029] transition text-[12px] font-semibold cursor-pointer">
+                    Draft Redacted Email
+                  </button>
+                  <button onclick="state.deepAuditOpen['${cust.id}'] = !state.deepAuditOpen['${cust.id}']; render()" class="px-3 py-2 rounded-full border border-white/25 hover:border-white/60 text-white/85 text-[11.5px] cursor-pointer">
+                    ${state.deepAuditOpen[cust.id] ? 'Hide Carbon Audit' : 'Deep Audit (Carbon)'}
+                  </button>
+                </div>
+              ` : ''}
             </div>
 
             ${totalSpecs > 0 ? `
@@ -2223,22 +2252,22 @@
           </div>
 
           ${e.subject ? `<div class="pl-4 text-[13px] font-medium text-[#1F1F1F]">${escHtml(e.subject)}</div>` : ''}
-          <p class="pl-4 text-[14px] leading-[1.68] text-[#33363A]">${escHtml(e.summary)}</p>
+          <p class="pl-4 text-[14px] leading-[1.68] text-[#33363A]">${escHtml(redactForTech(e.summary))}</p>
 
           <div class="pl-4 pt-1 flex flex-wrap items-center gap-4 text-[12px]">
-            ${isCall ? `
+            ${isCall && !isTech() ? `
               <button onclick="toggleExpandEvent('${e.id}')" class="inline-flex items-center gap-1.5 text-[#18442C] font-semibold hover:underline cursor-pointer">
                 <span>${isExpanded ? '▾ Hide Audio & Transcript' : `▸ Listen & Transcript (${escHtml(e.duration)})`}</span>
               </button>
             ` : ''}
 
-            ${e.channel === 'shopmonkey_sms' ? `
+            ${e.channel === 'shopmonkey_sms' && !isTech() ? `
               <button onclick="openSmsModal('${cust.id}')" class="text-[#18442C] font-semibold hover:underline cursor-pointer">
                 Draft Shopmonkey SMS Reply &nearr;
               </button>
             ` : ''}
 
-            ${e.channel === 'direct_email' && replyTargetEmail ? `
+            ${e.channel === 'direct_email' && replyTargetEmail && !isTech() ? `
               <button onclick="openEmailModal('${cust ? cust.id : ''}', '${escHtml(replyTargetEmail)}', 'Re: ${escHtml(e.subject || 'ISSIMI Service')}', '', '${e.subletId || ''}')" class="text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
                 Reply to ${escHtml(replyTargetEmail)}
               </button>
@@ -2308,6 +2337,10 @@
     }
 
     function toggleLegalHold(eventId) {
+      if (isTech()) {
+        showToast('RBAC (403): CIPA legal_hold controls are restricted to Service Writers & Managers.');
+        return;
+      }
       const ev = state.events.find(e => e.id === eventId);
       if (ev) {
         ev.legalHold = !ev.legalHold;
@@ -2425,6 +2458,10 @@
     }
 
     function dialHandset(name, phone, tag) {
+      if (isTech()) {
+        showToast('RBAC (403): PSTN call origination is restricted to counter Service Writers & Managers.');
+        return;
+      }
       showToast(`Ringing ${state.currentUser.sip} handset ("Dial: ${name}") -> Bridging ${phone}${tag ? ' [' + tag + ']' : ''}`);
     }
 
@@ -2778,7 +2815,7 @@
                           </span>
                         </td>
                         <td class="py-4 px-6 text-right">
-                          ${openRo
+                          ${openRo && !isTech()
                             ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(openRo.estCents)}</span>`
                             : `<span class="text-[#9A9FA5] text-[12px]">—</span>`}
                         </td>
@@ -2870,7 +2907,7 @@
                             </select>
                           </div>
 
-                          ${s.costCents ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(s.costCents)}</span>` : ''}
+                          ${s.costCents && !isTech() ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(s.costCents)}</span>` : ''}
                         </div>
                       </div>
 
@@ -2906,6 +2943,7 @@
                             <div class="text-[12.5px] text-[#33363A]">
                               ${s.notes ? `<span class="text-[#61666B]">Scope Note:</span> ${s.notes}` : ''}
                             </div>
+                            ${!isTech() ? `
                             <div class="flex flex-wrap items-center gap-2">
                               <button onclick="dialHandset('${s.vendorName} (${s.contact})', '${s.phone}', 'Sublet: ${s.title}')" class="px-3.5 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">
                                 Call ${s.contact.split(' ')[0]} · ${s.phone}
@@ -2919,6 +2957,7 @@
                                 </button>
                               ` : ''}
                             </div>
+                            ` : `<span class="text-[12px] text-[#61666B]">Bay Tech View · Log internal bay/prep notes below</span>`}
                           </div>
 
                           <!-- Consolidated Calls & Emails for This Specific Sublet -->
@@ -2968,11 +3007,19 @@
     }
 
     function toggleAddPartnerForm() {
+      if (isTech()) {
+        showToast('RBAC (403): Partners Directory edits are restricted to Service Writers & Managers.');
+        return;
+      }
       state.partnerAddOpen = !state.partnerAddOpen;
       renderPartnersDrawer();
     }
 
     function togglePartnerPolicy(orgId, field) {
+      if (isTech()) {
+        showToast('RBAC (403): Partner CIPA recording & IVR policy overrides require Writer/Manager role.');
+        return;
+      }
       const o = state.organizations.find(x => x.id === orgId);
       if (o) {
         o[field] = !o[field];
@@ -3021,6 +3068,8 @@
     function renderPartnersDrawer() {
       const box = document.getElementById('partnersDrawerBody');
       if (!box) return;
+      const addBtn = document.getElementById('partnersAddBtn');
+      if (addBtn) addBtn.classList.toggle('hidden', isTech());
       box.innerHTML = `
         ${state.partnerAddOpen ? `
           <div class="p-4 rounded-[8px] bg-[#F8F8F8] border border-[#DFDFDF] space-y-3 text-[12.5px]">
@@ -3308,6 +3357,10 @@
     }
 
     function openEmailModal(custId, toAddr, subj, prefillBody, subletId) {
+      if (isTech()) {
+        showToast('RBAC (403): Outbound service@issimi.com emails are restricted to Service Writers & Managers.');
+        return;
+      }
       window.__emailTargetCustId = custId;
       window.__emailTargetAddr = toAddr;
       window.__emailTargetSubletId = subletId || null;

@@ -49,10 +49,12 @@
               id="globalSearch"
               type="text"
               autocomplete="off"
+              aria-controls="searchDropdown"
               placeholder="Search client, phone, vehicle, plate, VIN, RO #, part #, or supplier..."
               class="bg-transparent text-[13.5px] text-[#1F1F1F] placeholder-[#9A9FA5] outline-none w-full"
               onfocus="openSearchDropdown()"
               oninput="handleSearchInput(this.value)"
+              onkeydown="handleOmniSearchKeydown(event)"
             />
             <!-- Tooltip Trigger Pill -->
             <div class="relative group shrink-0 ml-2 flex items-center gap-1.5">
@@ -128,7 +130,14 @@
           </div>
           <div class="flex items-center gap-2">
             <button id="partnersAddBtn" onclick="toggleAddPartnerForm()" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">+ Add Partner</button>
-            <button onclick="closePartnersDrawer()" class="text-[#61666B] hover:text-[#1F1F1F] text-lg cursor-pointer px-1.5">&times;</button>
+            <button onclick="closePartnersDrawer(false)" class="text-[#61666B] hover:text-[#1F1F1F] text-lg cursor-pointer px-1.5">&times;</button>
+          </div>
+        </div>
+        <div id="partnersDirtyBanner" class="hidden mx-6 mt-4 p-3 rounded-[6px] bg-[#FFFBEB] border border-[#A98000]/40 flex items-center justify-between gap-2 text-[12px] text-[#92400E]">
+          <span>Unsaved partner draft &mdash; press <kbd class="px-1.5 py-0.5 rounded bg-white border border-[#A98000]/40 font-mono text-[11px]">Esc</kbd> again to discard.</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="clearDirtyEscapeWarning()" class="underline font-medium cursor-pointer">Keep Editing</button>
+            <button type="button" onclick="closePartnersDrawer(true)" class="px-2.5 py-1 rounded bg-[#92400E] text-white font-medium cursor-pointer">Discard</button>
           </div>
         </div>
         <div id="partnersDrawerBody" class="flex-1 overflow-y-auto p-6 space-y-5"></div>
@@ -145,7 +154,15 @@
             <h3 class="text-[20px] font-light text-[#1F1F1F]">Draft Shopmonkey Text</h3>
             <p id="smsModalSub" class="text-[13px] text-[#61666B] mt-0.5"></p>
           </div>
-          <button onclick="closeSmsModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+          <button onclick="closeSmsModal(false)" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div id="smsDirtyBanner" class="hidden p-3 rounded-[6px] bg-[#FFFBEB] border border-[#A98000]/40 flex items-center justify-between gap-2 text-[12px] text-[#92400E]">
+          <span>Unsaved SMS edits &mdash; press <kbd class="px-1.5 py-0.5 rounded bg-white border border-[#A98000]/40 font-mono text-[11px]">Esc</kbd> again to discard.</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="clearDirtyEscapeWarning()" class="underline font-medium cursor-pointer">Keep Editing</button>
+            <button type="button" onclick="closeSmsModal(true)" class="px-2.5 py-1 rounded bg-[#92400E] text-white font-medium cursor-pointer">Discard</button>
+          </div>
         </div>
 
         <div class="space-y-3">
@@ -153,7 +170,7 @@
             <span class="text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">SMS Draft</span>
             <button onclick="regenerateAiSmsDraft()" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">Regenerate from RO Context</button>
           </div>
-          <textarea id="smsBody" rows="4" oninput="updateSmsCharCount()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#1F1F1F]"></textarea>
+          <textarea id="smsBody" rows="4" oninput="clearDirtyEscapeWarning(); updateSmsCharCount()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#1F1F1F]"></textarea>
           <div class="flex items-center justify-between text-[12px] text-[#61666B]">
             <span id="smsRouteCaption">Client-safe redacted draft (`v_client_safe_dossier`) · Sends via Shopmonkey (auto-mirrors back)</span>
             <span id="smsCharCount" class="font-mono">0 chars</span>
@@ -181,7 +198,15 @@
             <h3 class="text-[20px] font-light text-[#1F1F1F]">Log Counter Walk-In</h3>
             <p class="text-[13px] text-[#61666B] mt-0.5">Appends directly to client &amp; RO timeline</p>
           </div>
-          <button onclick="closeWalkInModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+          <button onclick="closeWalkInModal(false)" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div id="walkInDirtyBanner" class="hidden p-3 rounded-[6px] bg-[#FFFBEB] border border-[#A98000]/40 flex items-center justify-between gap-2 text-[12px] text-[#92400E]">
+          <span>Unsaved walk-in entry &mdash; press <kbd class="px-1.5 py-0.5 rounded bg-white border border-[#A98000]/40 font-mono text-[11px]">Esc</kbd> again to discard.</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="clearDirtyEscapeWarning()" class="underline font-medium cursor-pointer">Keep Editing</button>
+            <button type="button" onclick="closeWalkInModal(true)" class="px-2.5 py-1 rounded bg-[#92400E] text-white font-medium cursor-pointer">Discard</button>
+          </div>
         </div>
 
         <!-- WALK-IN SEARCHABLE CLIENT / CAR / PLATE PICKER -->
@@ -210,7 +235,8 @@
                     autocomplete="off"
                     placeholder="Search client, car (e.g. GT3, 993), license plate, phone, VIN..."
                     class="bg-transparent text-[13px] text-[#1F1F1F] placeholder-[#9A9FA5] outline-none w-full"
-                    oninput="renderWalkInSearchResults(this.value)"
+                    oninput="clearDirtyEscapeWarning(); handleWalkInSearchInput(this.value)"
+                    onkeydown="handleWalkInSearchKeydown(event)"
                   />
                 </div>
                 <div id="walkInSearchResults" class="border border-[#EDEDED] rounded-[6px] bg-white max-h-48 overflow-y-auto divide-y divide-[#EDEDED]"></div>
@@ -220,12 +246,12 @@
             <!-- Brand-New Walk-In Prospect Inline Form -->
             <div id="walkInNewProspectBox" class="hidden p-3.5 rounded-[6px] bg-[#F8F8F8] border border-[#EDEDED] space-y-2.5">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input id="walkInNewName" type="text" placeholder="Client Name (e.g. Alex Chen)" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
-                <input id="walkInNewPhone" type="text" placeholder="Phone or Email" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
+                <input id="walkInNewName" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Client Name (e.g. Alex Chen)" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
+                <input id="walkInNewPhone" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Phone or Email" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <input id="walkInNewCar" type="text" placeholder="Vehicle (e.g. 1989 BMW E30 M3)" class="sm:col-span-2 bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
-                <input id="walkInNewPlate" type="text" placeholder="Plate (optional)" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px] font-mono uppercase" />
+                <input id="walkInNewCar" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Vehicle (e.g. 1989 BMW E30 M3)" class="sm:col-span-2 bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px]" />
+                <input id="walkInNewPlate" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Plate (optional)" class="bg-white border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[13px] font-mono uppercase" />
               </div>
             </div>
           </div>
@@ -237,18 +263,18 @@
 
           <div class="space-y-1.5">
             <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Notes</label>
-            <textarea id="walkInNotes" rows="3" placeholder="Keys or parts dropped off, spoken estimate, requested completion date..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]"></textarea>
+            <textarea id="walkInNotes" rows="3" oninput="clearDirtyEscapeWarning()" placeholder="Keys or parts dropped off, spoken estimate, requested completion date..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]"></textarea>
           </div>
 
           <label class="flex items-center gap-2.5 text-[13px] text-[#1F1F1F] cursor-pointer pt-1">
-            <input id="walkInFollowup" type="checkbox" class="accent-[#006503] w-4 h-4" />
-            <span>Keep open in Triage for follow-up</span>
+            <input id="walkInFollowup" type="checkbox" onchange="clearDirtyEscapeWarning()" class="accent-[#006503] w-4 h-4" />
+            <span>Keep open in Command Desk Follow-Ups</span>
           </label>
         </div>
 
         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EDEDED]">
-          <button onclick="closeWalkInModal()" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
-          <button onclick="submitWalkIn()" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Save Entry</button>
+          <button onclick="closeWalkInModal(false)" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
+          <button onclick="submitWalkIn()" title="Ctrl+Enter to save" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Save Entry</button>
         </div>
       </div>
     </div>
@@ -263,24 +289,32 @@
             <h3 class="text-[20px] font-light text-[#1F1F1F]">Compose Email</h3>
             <p id="emailModalSub" class="text-[13px] text-[#61666B] mt-0.5"></p>
           </div>
-          <button onclick="closeEmailModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+          <button onclick="closeEmailModal(false)" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div id="emailDirtyBanner" class="hidden p-3 rounded-[6px] bg-[#FFFBEB] border border-[#A98000]/40 flex items-center justify-between gap-2 text-[12px] text-[#92400E]">
+          <span>Unsaved email draft &mdash; press <kbd class="px-1.5 py-0.5 rounded bg-white border border-[#A98000]/40 font-mono text-[11px]">Esc</kbd> again to discard.</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="clearDirtyEscapeWarning()" class="underline font-medium cursor-pointer">Keep Editing</button>
+            <button type="button" onclick="closeEmailModal(true)" class="px-2.5 py-1 rounded bg-[#92400E] text-white font-medium cursor-pointer">Discard</button>
+          </div>
         </div>
 
         <div class="space-y-4">
           <div class="space-y-1.5">
             <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Subject</label>
-            <input id="emailSubject" type="text" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]" />
+            <input id="emailSubject" type="text" oninput="clearDirtyEscapeWarning()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]" />
           </div>
 
           <div class="space-y-1.5">
             <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Message</label>
-            <textarea id="emailBody" rows="6" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2.5 text-[13px] leading-relaxed text-[#1F1F1F]"></textarea>
+            <textarea id="emailBody" rows="6" oninput="clearDirtyEscapeWarning()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2.5 text-[13px] leading-relaxed text-[#1F1F1F]"></textarea>
           </div>
         </div>
 
         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EDEDED]">
-          <button onclick="closeEmailModal()" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
-          <button onclick="submitEmail()" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Send via service@issimi.com</button>
+          <button onclick="closeEmailModal(false)" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
+          <button id="emailPrimarySendBtn" onclick="submitEmail()" title="Ctrl+Enter to send" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Send via service@issimi.com</button>
         </div>
       </div>
     </div>
@@ -295,7 +329,15 @@
             <h3 class="text-[20px] font-light text-[#1F1F1F]">Track Sublet or On-Site Specialist</h3>
             <p class="text-[13px] text-[#61666B] mt-0.5">Track sent-out component rebuilds or subcontractors visiting the shop</p>
           </div>
-          <button onclick="closeSubletModal()" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+          <button onclick="closeSubletModal(false)" class="text-[#61666B] hover:text-[#1F1F1F] text-base cursor-pointer px-1">&times;</button>
+        </div>
+
+        <div id="subletDirtyBanner" class="hidden p-3 rounded-[6px] bg-[#FFFBEB] border border-[#A98000]/40 flex items-center justify-between gap-2 text-[12px] text-[#92400E]">
+          <span>Unsaved sublet entry &mdash; press <kbd class="px-1.5 py-0.5 rounded bg-white border border-[#A98000]/40 font-mono text-[11px]">Esc</kbd> again to discard.</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="clearDirtyEscapeWarning()" class="underline font-medium cursor-pointer">Keep Editing</button>
+            <button type="button" onclick="closeSubletModal(true)" class="px-2.5 py-1 rounded bg-[#92400E] text-white font-medium cursor-pointer">Discard</button>
+          </div>
         </div>
 
         <div class="space-y-4 text-[13px]">
@@ -307,45 +349,45 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
               <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Vehicle / Repair Order</label>
-              <select id="subletRoSelect" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]"></select>
+              <select id="subletRoSelect" onchange="clearDirtyEscapeWarning()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]"></select>
             </div>
             <div class="space-y-1.5">
               <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Vendor / Specialist</label>
-              <input id="subletVendorInput" type="text" list="subletOrgDatalist" placeholder="e.g. Palo Alto Speedometer" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+              <input id="subletVendorInput" type="text" list="subletOrgDatalist" oninput="clearDirtyEscapeWarning()" placeholder="e.g. Palo Alto Speedometer" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
               <datalist id="subletOrgDatalist"></datalist>
             </div>
           </div>
 
           <div class="space-y-1.5">
             <label id="subletTitleLabel" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Component &amp; Work Scope</label>
-            <input id="subletTitleInput" type="text" placeholder="e.g. Tachometer stepper motor rebuild &amp; calibration" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+            <input id="subletTitleInput" type="text" oninput="clearDirtyEscapeWarning()" placeholder="e.g. Tachometer stepper motor rebuild &amp; calibration" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
               <label id="subletDateLabel" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Promised Return ETA</label>
-              <input id="subletEtaInput" type="text" placeholder="e.g. Jan 6" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+              <input id="subletEtaInput" type="text" oninput="clearDirtyEscapeWarning()" placeholder="e.g. Jan 6" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
             </div>
-            <div class="space-y-1.5">
-              <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Estimated Cost ($)</label>
-              <input id="subletCostInput" type="number" placeholder="e.g. 1250" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+            <div id="subletCostFieldWrap" class="space-y-1.5">
+              <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Quoted Cost ($)</label>
+              <input id="subletCostInput" type="number" oninput="clearDirtyEscapeWarning()" placeholder="e.g. 1250" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
             </div>
           </div>
 
           <div class="space-y-1.5">
             <label id="subletLogisticsLabel" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Outbound Carrier / Tracking # (Optional)</label>
-            <input id="subletLogisticsInput" type="text" placeholder="e.g. UPS 1Z88492A03..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
+            <input id="subletLogisticsInput" type="text" oninput="clearDirtyEscapeWarning()" placeholder="e.g. UPS 1Z88492A03..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]" />
           </div>
 
           <div class="space-y-1.5">
             <label class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Notes / Special Instructions</label>
-            <textarea id="subletNotesInput" rows="2" placeholder="Include hardware bag, call before teardown, bay prep..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]"></textarea>
+            <textarea id="subletNotesInput" rows="2" oninput="clearDirtyEscapeWarning()" placeholder="Include hardware bag, call before teardown, bay prep..." class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px]"></textarea>
           </div>
         </div>
 
         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EDEDED]">
-          <button onclick="closeSubletModal()" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
-          <button onclick="submitNewSublet()" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Save Sublet Record</button>
+          <button onclick="closeSubletModal(false)" class="px-4 py-2 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[13px] font-medium cursor-pointer">Cancel</button>
+          <button onclick="submitNewSublet()" title="Ctrl+Enter to save" class="px-5 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Save Sublet Record</button>
         </div>
       </div>
     </div>
@@ -359,7 +401,8 @@
     const state = {
       activeView: 'desk', // 3 Consolidated Core Views: 'desk' | 'workspace' | 'board'
       deskFilter: 'all',  // 'all' | 'review' | 'followup' | 'exceptions'
-      currentUser: { id: 'usr_writer', role: 'service_writer', label: 'Writer · Counter DECT', sip: 'sip:writer1' },
+      networkMode: 'cf_zero_trust', // 'cf_zero_trust' (crm.issimi.com -> 127.0.0.1:8444) | 'lan_fallback' (LocalSubnet 192.168.1.20:8443)
+      currentUser: { id: 'usr_writer', role: 'service_writer', email: 'writer@issimi.com', label: 'Writer · Counter DECT', sip: 'sip:writer1' },
       partnersDrawerOpen: false,
       partnerAddOpen: false,
       clientListFilter: 'active',
@@ -370,7 +413,8 @@
       mobilePane: 'timeline',
       expandedEventIds: {},
       audioPrefs: {},     // { [eventId]: { speed: '1x', ch: 'stereo' } }
-      deepAuditOpen: {},  // { [customerId]: boolean }
+      deepAuditOpen: { 'cust_elena': true }, // Pre-cached Carbon audit on disputed/insurance RO #1044
+      deepAuditCached: { 'cust_elena': true },
       boardTab: 'vehicles',
       subletFilter: 'all',
       expandedSubletIds: { 'sub_993_gauge': true, 'sub_360_f1': true },
@@ -380,8 +424,12 @@
       walkInCustomerId: null,
       walkInVehicleId: null,
       walkInIsNewProspect: false,
+      walkInActiveIdx: 0,
       searchQuery: '',
       searchOpen: false,
+      searchActiveIdx: 0,
+      escapePendingTarget: null,
+      modalBaseline: { sms: '', emailSubj: '', emailBody: '' },
       liveCall: null,
       liveCallTimerId: null,
       localAiLeaseLabel: '0 MB VRAM · Idle (90s Auto-Unload)',
@@ -390,7 +438,7 @@
         {
           id: 'sprop_pas_1',
           subletId: 'sub_993_gauge',
-          candidateSubletIds: ['sub_993_gauge'],
+          candidateSubletIds: ['sub_993_gauge', 'sub_993_ppf'],
           sourceLabel: 'Inbound Email · info@paspeedo.com · 12m ago',
           proposedStage: 'Return Transit',
           proposedEta: 'Runner Delivering Today 2:30 PM',
@@ -535,10 +583,12 @@
           phone: '(310) 555-0192',
           email: 'service@scuderiahydraulics.com',
           stage: 'Return Transit',
-          autoProvenance: 'Auto-updated via Inbound Call · Today 11:45 AM',
+          autoProvenance: 'AI-extracted · Confirmed from Inbound Call · Today 11:45 AM',
           isAttention: false,
           etaLabel: 'Arrives Tomorrow AM',
           logistics: 'Outbound: UPS 1Z88412 · Return: UPS 1Z999AA1',
+          quotedCostCents: 185000,
+          finalCostCents: 185000,
           costCents: 185000,
           notes: 'Actuator seal kit replaced and pressure-cycled at 52 bar for 3 hours without leakdown.'
         },
@@ -555,10 +605,12 @@
           phone: '(650) 323-0243',
           email: 'info@paspeedo.com',
           stage: 'At Vendor · 2d Overdue',
-          autoProvenance: 'Auto-tracked from Call ETA (Dec 28) · Overdue Watch',
+          autoProvenance: 'AI-extracted · Confirmed Call ETA (Dec 28) · Overdue Watch',
           isAttention: true,
           etaLabel: 'Promised Dec 28 (2d overdue)',
           logistics: 'Hand-delivered by runner · Tag #PAS-4419',
+          quotedCostCents: 68000,
+          finalCostCents: null,
           costCents: 68000,
           notes: 'Customer asked to address erratic oil temp needle while front cooler is disassembled.'
         },
@@ -575,10 +627,12 @@
           phone: '(650) 440-8810',
           email: 'tyler@peninsulafilm.com',
           stage: 'Scheduled On-Site',
-          autoProvenance: 'Auto-updated via Email · Yesterday 4:10 PM',
+          autoProvenance: 'AI-extracted · Confirmed from Email · Yesterday 4:10 PM',
           isAttention: false,
           etaLabel: 'Fri Jan 2 · 9:30 AM',
           logistics: 'ISSIMI Bay 2 · Prereq: Fresh bumper valance mounted & washed',
+          quotedCostCents: 145000,
+          finalCostCents: null,
           costCents: 145000,
           notes: 'Mobile specialist bringing pre-cut 993 Widebody pattern kit directly to our shop.'
         },
@@ -595,10 +649,12 @@
           phone: '(888) 412-0990',
           email: 'orders@stickyrx.com',
           stage: 'Quoted (Awaiting Drop-Off)',
-          autoProvenance: 'Auto-extracted from Outbound Call · Today 9:40 AM',
+          autoProvenance: 'AI-extracted · Confirmed from Outbound Call · Today 9:40 AM',
           isAttention: true,
           etaLabel: '5-business-day turnaround',
           logistics: 'Quote #SRX-902 · Ship FedEx Priority once car drops off',
+          quotedCostCents: 92000,
+          finalCostCents: null,
           costCents: 92000,
           notes: 'Need to relay 5-day turnaround back to Dave to lock in his January appointment.'
         }
@@ -884,8 +940,26 @@
         .replace(/'/g, '&#39;');
     }
 
+    // Safe escaping for JS single-quoted string literals inside HTML attributes: onclick="fn('${escJsArg(val)}')"
+    function escJsArg(s) {
+      const jsSafe = String(s == null ? '' : s)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, '\\r')
+        .replace(/\n/g, '\\n');
+      return escHtml(jsSafe);
+    }
+
     function isTech() {
       return state.currentUser.role === 'technician';
+    }
+
+    function isManagerOrAdmin() {
+      return state.currentUser.role === 'shop_manager' || state.currentUser.role === 'admin';
+    }
+
+    function isOfflineLan() {
+      return state.networkMode === 'lan_fallback';
     }
 
     function redactForTech(str) {
@@ -907,20 +981,40 @@
       window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
     }
 
+    function syncStationPillLabel() {
+      const lbl = document.getElementById('stationUserLabel');
+      if (!lbl) return;
+      const authSuffix = isOfflineLan() ? ' (LAN :8443)' : '';
+      lbl.textContent = state.currentUser.label + authSuffix;
+    }
+
+    function toggleNetworkAccessMode() {
+      if (state.networkMode === 'cf_zero_trust') {
+        state.networkMode = 'lan_fallback';
+        showToast('Simulated Comcast WAN Outage -> Switched to Offline LAN https://192.168.1.20:8443 (Private LocalSubnet Firewall + Argon2id session; Twilio Press-1 failover active).');
+      } else {
+        state.networkMode = 'cf_zero_trust';
+        showToast('WAN Restored -> Connected via crm.issimi.com -> 127.0.0.1:8444 (CF Access Named-Email Allowlist + MFA JWKS verified; twilio_reconcile & Shopmonkey sync live).');
+      }
+      syncStationPillLabel();
+      render();
+    }
+
     function toggleStationUser() {
       if (state.currentUser.role === 'service_writer') {
-        state.currentUser = { id: 'usr_manager', role: 'shop_manager', label: 'Manager · Office DECT', sip: 'sip:manager' };
+        state.currentUser = { id: 'usr_manager', role: 'shop_manager', email: 'manager@issimi.com', label: 'Manager · Office DECT', sip: 'sip:manager' };
       } else if (state.currentUser.role === 'shop_manager') {
-        state.currentUser = { id: 'usr_tech', role: 'technician', label: 'Tech · Bay Tablet (CF SSO)', sip: 'none' };
+        state.currentUser = { id: 'usr_tech', role: 'technician', email: 'tech@issimi.com', label: 'Tech · Bay View', sip: 'none' };
+        state.rightDrawerTab = 'quotes'; // Technician DTO omits internal executive briefing
       } else {
-        state.currentUser = { id: 'usr_writer', role: 'service_writer', label: 'Writer · Counter DECT', sip: 'sip:writer1' };
+        state.currentUser = { id: 'usr_writer', role: 'service_writer', email: 'writer@issimi.com', label: 'Writer · Counter DECT', sip: 'sip:writer1' };
+        state.rightDrawerTab = 'briefing';
       }
-      const lbl = document.getElementById('stationUserLabel');
-      if (lbl) lbl.textContent = state.currentUser.label;
+      syncStationPillLabel();
       if (isTech()) {
-        showToast('Switched to Technician RBAC (crm.issimi.com CF Zero Trust) — wholesale margins, audio & external blasts restricted.');
+        showToast(`Technician RBAC (${state.currentUser.email}) — wholesale costs, briefings, call audio & external blasts stripped by server DTO & /ws hub.`);
       } else {
-        showToast(`Session bound to ${state.currentUser.label} (${state.currentUser.sip}@issimi.sip.us1.twilio.com)`);
+        showToast(`Session bound to ${state.currentUser.label} (${state.currentUser.email} · ${state.currentUser.sip}@issimi.sip.us1.twilio.com)`);
       }
       render();
     }
@@ -944,10 +1038,13 @@
     }
 
     // =========================================================================
-    // OMNI-SEARCH AUTO-COMPLETE DROPDOWN
+    // OMNI-SEARCH AUTO-COMPLETE DROPDOWN (WITH ARROWUP / ARROWDOWN / ENTER)
     // =========================================================================
+    window.__omniSearchActions = [];
+
     function openSearchDropdown() {
       state.searchOpen = true;
+      state.searchActiveIdx = 0;
       renderSearchDropdown();
     }
 
@@ -962,7 +1059,38 @@
     function handleSearchInput(val) {
       state.searchQuery = val.trim();
       state.searchOpen = true;
+      state.searchActiveIdx = 0;
       renderSearchDropdown();
+    }
+
+    function handleOmniSearchKeydown(e) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!state.searchOpen) {
+          state.searchOpen = true;
+          state.searchActiveIdx = 0;
+        } else if (window.__omniSearchActions.length > 0) {
+          state.searchActiveIdx = (state.searchActiveIdx + 1) % window.__omniSearchActions.length;
+        }
+        renderSearchDropdown();
+        document.querySelector('#searchDropdown [data-omni-active="true"]')?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!state.searchOpen) {
+          state.searchOpen = true;
+          state.searchActiveIdx = 0;
+        } else if (window.__omniSearchActions.length > 0) {
+          state.searchActiveIdx = (state.searchActiveIdx - 1 + window.__omniSearchActions.length) % window.__omniSearchActions.length;
+        }
+        renderSearchDropdown();
+        document.querySelector('#searchDropdown [data-omni-active="true"]')?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        if (state.searchOpen && window.__omniSearchActions.length > 0) {
+          e.preventDefault();
+          const act = window.__omniSearchActions[state.searchActiveIdx] || window.__omniSearchActions[0];
+          if (act) act();
+        }
+      }
     }
 
     function selectSearchResult(kind, id, extraTab) {
@@ -971,7 +1099,7 @@
       document.getElementById('globalSearch').value = '';
       state.searchQuery = '';
       if (kind === 'customer') {
-        openCustomerInWorkspace(id, 'all', extraTab || 'briefing');
+        openCustomerInWorkspace(id, 'all', extraTab || (isTech() ? 'quotes' : 'briefing'));
       } else if (kind === 'vendor') {
         openPartnersDrawer();
       }
@@ -1009,11 +1137,22 @@
         q && (o.name.toLowerCase().includes(q) || o.category.toLowerCase().includes(q) || o.phone.includes(q))
       );
 
+      const actions = [];
+      matchedCustomers.forEach(c => actions.push(() => selectSearchResult('customer', c.id)));
+      matchedQuotes.forEach(vq => actions.push(() => selectSearchResult('customer', vq.customerId, 'quotes')));
+      matchedAuths.forEach(wa => actions.push(() => selectSearchResult('customer', wa.customerId, 'quotes')));
+      matchedSublets.forEach(s => actions.push(() => openSubletInBoard(s.id)));
+      matchedOrgs.forEach(o => actions.push(() => selectSearchResult('vendor', o.id)));
+      window.__omniSearchActions = actions;
+
+      if (state.searchActiveIdx >= actions.length) state.searchActiveIdx = 0;
+
       let html = '';
+      let rowIdx = 0;
 
       if (!q) {
         html += `<div class="px-4 py-2 bg-[#FAFAFA] border-b border-[#EDEDED] text-[11px] text-[#61666B] flex items-center justify-between">
-          <span>Quick Jump · Active Clients &amp; Open ROs</span>
+          <span>Quick Jump · Active Clients &amp; Open ROs (&uarr;/&darr; + Enter)</span>
           <span>Type VIN, RO#, phone, part#, or claim#</span>
         </div>`;
       }
@@ -1022,13 +1161,15 @@
         html += `<div class="px-4 pt-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Clients &amp; Repair Orders</div>`;
         html += matchedCustomers.map(c => {
           const ro = c.ros.find(r => r.isOpen);
+          const isAct = rowIdx === state.searchActiveIdx;
+          rowIdx += 1;
           return `
-            <button onclick="selectSearchResult('customer', '${c.id}')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+            <button id="omniRow_${rowIdx - 1}" data-omni-active="${isAct}" onclick="selectSearchResult('customer', '${escJsArg(c.id)}')" class="w-full text-left px-4 py-2.5 ${isAct ? 'bg-[#F2F7F4] ring-1 ring-inset ring-[#18442C]/30' : 'hover:bg-[#F8F8F8]'} flex items-center justify-between gap-3 cursor-pointer">
               <div>
-                <div class="text-[13.5px] font-medium text-[#1F1F1F]">${c.name} <span class="text-[#61666B] font-normal">· ${c.primaryVehicle}</span></div>
-                <div class="text-[12px] text-[#9A9FA5]">${c.phones[0]?.value || ''} · ${c.vehicles[0]?.plate ? 'Plate ' + c.vehicles[0].plate + ' · ' : ''}${c.vehicles[0]?.vin || ''}</div>
+                <div class="text-[13.5px] font-medium text-[#1F1F1F]">${escHtml(c.name)} <span class="text-[#61666B] font-normal">· ${escHtml(c.primaryVehicle)}</span></div>
+                <div class="text-[12px] text-[#9A9FA5]">${escHtml(c.phones[0]?.value || '')} · ${c.vehicles[0]?.plate ? 'Plate ' + escHtml(c.vehicles[0].plate) + ' · ' : ''}${escHtml(c.vehicles[0]?.vin || '')}</div>
               </div>
-              ${ro ? `<span class="px-2.5 py-0.5 rounded-[5px] bg-[#18442C] text-white text-[11.5px] shrink-0">RO #${ro.number}</span>` : `<span class="text-[11.5px] text-[#A98000] shrink-0">Pre-RO Lead</span>`}
+              ${ro ? `<span class="px-2.5 py-0.5 rounded-[5px] bg-[#18442C] text-white text-[11.5px] shrink-0">RO #${escHtml(ro.number)}</span>` : `<span class="text-[11.5px] text-[#A98000] shrink-0">Pre-RO Lead</span>`}
             </button>
           `;
         }).join('');
@@ -1037,24 +1178,28 @@
       if (matchedQuotes.length > 0 || matchedAuths.length > 0) {
         html += `<div class="px-4 pt-3 pb-1 border-t border-[#EDEDED] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Matched Part Quotes &amp; Claim Auths</div>`;
         matchedQuotes.forEach(vq => {
+          const isAct = rowIdx === state.searchActiveIdx;
+          rowIdx += 1;
           html += `
-            <button onclick="selectSearchResult('customer', '${vq.customerId}', 'quotes')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+            <button id="omniRow_${rowIdx - 1}" data-omni-active="${isAct}" onclick="selectSearchResult('customer', '${escJsArg(vq.customerId)}', 'quotes')" class="w-full text-left px-4 py-2.5 ${isAct ? 'bg-[#F2F7F4] ring-1 ring-inset ring-[#18442C]/30' : 'hover:bg-[#F8F8F8]'} flex items-center justify-between gap-3 cursor-pointer">
               <div>
-                <div class="text-[13px] font-medium text-[#1F1F1F]">${vq.description} <span class="font-mono text-[#61666B]">(${vq.partNumber})</span></div>
-                <div class="text-[12px] text-[#61666B]">${vq.vendorName} · ${vq.eta}</div>
+                <div class="text-[13px] font-medium text-[#1F1F1F]">${escHtml(vq.description)} <span class="font-mono text-[#61666B]">(${escHtml(vq.partNumber)})</span></div>
+                <div class="text-[12px] text-[#61666B]">${escHtml(vq.vendorName)} · ${escHtml(vq.eta)}</div>
               </div>
-              <span class="text-[12.5px] font-semibold text-[#1F1F1F]">${fmtMoney(vq.costCents)}</span>
+              ${isTech() ? `<span class="text-[11.5px] text-[#61666B] shrink-0">${escHtml(vq.status)}</span>` : `<span class="text-[12.5px] font-semibold text-[#1F1F1F] shrink-0">${escHtml(fmtMoney(vq.costCents))}</span>`}
             </button>
           `;
         });
         matchedAuths.forEach(wa => {
+          const isAct = rowIdx === state.searchActiveIdx;
+          rowIdx += 1;
           html += `
-            <button onclick="selectSearchResult('customer', '${wa.customerId}', 'quotes')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+            <button id="omniRow_${rowIdx - 1}" data-omni-active="${isAct}" onclick="selectSearchResult('customer', '${escJsArg(wa.customerId)}', 'quotes')" class="w-full text-left px-4 py-2.5 ${isAct ? 'bg-[#F2F7F4] ring-1 ring-inset ring-[#18442C]/30' : 'hover:bg-[#F8F8F8]'} flex items-center justify-between gap-3 cursor-pointer">
               <div>
-                <div class="text-[13px] font-medium text-[#1F1F1F]">${wa.carrier} · Claim ${wa.claimNumber}</div>
-                <div class="text-[12px] text-[#61666B]">Auth ${wa.authCode} · ${wa.adjuster}</div>
+                <div class="text-[13px] font-medium text-[#1F1F1F]">${escHtml(wa.carrier)} · Claim ${escHtml(wa.claimNumber)}</div>
+                <div class="text-[12px] text-[#61666B]">Auth ${escHtml(wa.authCode)} · ${escHtml(wa.adjuster)}</div>
               </div>
-              <span class="text-[12.5px] font-semibold text-[#18442C]">${fmtMoney(wa.approvedTotalCents)}</span>
+              ${isTech() ? `<span class="text-[11.5px] font-mono text-[#18442C] shrink-0">${escHtml(wa.authCode)}</span>` : `<span class="text-[12.5px] font-semibold text-[#18442C] shrink-0">${escHtml(fmtMoney(wa.approvedTotalCents))}</span>`}
             </button>
           `;
         });
@@ -1063,13 +1208,15 @@
       if (matchedSublets.length > 0) {
         html += `<div class="px-4 pt-3 pb-1 border-t border-[#EDEDED] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Sublets &amp; On-Site Specialists</div>`;
         matchedSublets.forEach(s => {
+          const isAct = rowIdx === state.searchActiveIdx;
+          rowIdx += 1;
           html += `
-            <button onclick="openSubletInBoard('${s.id}')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
+            <button id="omniRow_${rowIdx - 1}" data-omni-active="${isAct}" onclick="openSubletInBoard('${escJsArg(s.id)}')" class="w-full text-left px-4 py-2.5 ${isAct ? 'bg-[#F2F7F4] ring-1 ring-inset ring-[#18442C]/30' : 'hover:bg-[#F8F8F8]'} flex items-center justify-between gap-3 cursor-pointer">
               <div>
-                <div class="text-[13px] font-medium text-[#1F1F1F]">${s.title}</div>
-                <div class="text-[12px] text-[#61666B]">${s.vendorName} · ${s.vehicleYmm}</div>
+                <div class="text-[13px] font-medium text-[#1F1F1F]">${escHtml(s.title)}</div>
+                <div class="text-[12px] text-[#61666B]">${escHtml(s.vendorName)} · ${escHtml(s.vehicleYmm)}</div>
               </div>
-              <span class="text-[12px] font-medium text-[#18442C] shrink-0">${s.stage}</span>
+              <span class="text-[12px] font-medium text-[#18442C] shrink-0">${escHtml(s.stage)}</span>
             </button>
           `;
         });
@@ -1078,17 +1225,25 @@
       if (matchedOrgs.length > 0) {
         html += `<div class="px-4 pt-3 pb-1 border-t border-[#EDEDED] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Suppliers &amp; Insurance</div>`;
         matchedOrgs.forEach(o => {
+          const isAct = rowIdx === state.searchActiveIdx;
+          rowIdx += 1;
           html += `
-            <button onclick="selectSearchResult('vendor', '${o.id}')" class="w-full text-left px-4 py-2.5 hover:bg-[#F8F8F8] flex items-center justify-between gap-3 cursor-pointer">
-              <div class="text-[13px] font-medium text-[#1F1F1F]">${o.name} <span class="text-[#61666B] font-normal">· ${o.category}</span></div>
-              <span class="text-[12px] text-[#61666B]">${o.phone}</span>
+            <button id="omniRow_${rowIdx - 1}" data-omni-active="${isAct}" onclick="selectSearchResult('vendor', '${escJsArg(o.id)}')" class="w-full text-left px-4 py-2.5 ${isAct ? 'bg-[#F2F7F4] ring-1 ring-inset ring-[#18442C]/30' : 'hover:bg-[#F8F8F8]'} flex items-center justify-between gap-3 cursor-pointer">
+              <div class="text-[13px] font-medium text-[#1F1F1F]">${escHtml(o.name)} <span class="text-[#61666B] font-normal">· ${escHtml(o.category)}</span></div>
+              <span class="text-[12px] text-[#61666B]">${escHtml(o.phone)}</span>
             </button>
           `;
         });
       }
 
       if (!html) {
-        html = `<div class="p-6 text-center text-[13px] text-[#61666B]">No matches for "${state.searchQuery}"</div>`;
+        html = `<div class="p-6 text-center text-[13px] text-[#61666B]">No matches for &ldquo;${escHtml(state.searchQuery)}&rdquo;</div>`;
+      }
+
+      const inputEl = document.getElementById('globalSearch');
+      if (inputEl) {
+        if (actions.length > 0) inputEl.setAttribute('aria-activedescendant', `omniRow_${state.searchActiveIdx}`);
+        else inputEl.removeAttribute('aria-activedescendant');
       }
 
       dd.innerHTML = html;
@@ -1124,9 +1279,9 @@
       document.getElementById('primaryNav').innerHTML = items.map(item => {
         const active = state.activeView === item.id;
         return `
-          <button onclick="switchView('${item.id}')" class="py-3 relative flex items-center gap-2 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${active ? 'font-semibold text-[#1F1F1F]' : 'font-normal text-[#61666B] hover:text-[#1F1F1F]'}">
-            <span>${item.label}</span>
-            ${item.badge ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-medium leading-none ${active ? 'bg-[#18442C] text-white' : 'bg-[#EDEDED] text-[#1F1F1F]'}">${item.badge}</span>` : ''}
+          <button onclick="switchView('${escJsArg(item.id)}')" class="py-3 relative flex items-center gap-2 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${active ? 'font-semibold text-[#1F1F1F]' : 'font-normal text-[#61666B] hover:text-[#1F1F1F]'}">
+            <span>${escHtml(item.label)}</span>
+            ${item.badge ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-medium leading-none ${active ? 'bg-[#18442C] text-white' : 'bg-[#EDEDED] text-[#1F1F1F]'}">${escHtml(item.badge)}</span>` : ''}
             ${active ? `<span class="absolute bottom-0 left-0 right-0 h-[2px] bg-[#1F1F1F]"></span>` : ''}
           </button>
         `;
@@ -1153,23 +1308,43 @@
 
           <!-- Live Subsystem Health Strip + Counter Summary -->
           <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#EDEDED]">
-            <div class="space-y-1.5">
-              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#33363A]">
-                <span class="inline-flex items-center gap-1.5 text-[#006503] font-semibold">
-                  <span class="w-2 h-2 rounded-full bg-[#006503]"></span>
-                  <span>crm.issimi.com: CF Access Zero Trust (+ LAN :8443)</span>
-                </span>
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11.5px] text-[#33363A]">
+                <button
+                  id="networkModeToggleBtn"
+                  type="button"
+                  onclick="toggleNetworkAccessMode()"
+                  title="Click to toggle WAN / Cloudflare Zero Trust (127.0.0.1:8444) vs. Comcast Outage Offline LAN Fallback (LocalSubnet 192.168.1.20:8443)"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border cursor-pointer transition font-semibold ${
+                    isOfflineLan()
+                      ? 'bg-[#FFFBEB] border-[#A98000]/45 text-[#92400E] hover:border-[#92400E]'
+                      : 'bg-[#F2F7F4] border-[#18442C]/25 text-[#006503] hover:border-[#006503]'
+                  }"
+                >
+                  <span class="w-2 h-2 rounded-full ${isOfflineLan() ? 'bg-[#A98000]' : 'bg-[#006503]'}"></span>
+                  <span>${isOfflineLan()
+                    ? 'Offline LAN https://192.168.1.20:8443 (Private LocalSubnet + Argon2id)'
+                    : 'crm.issimi.com -> 127.0.0.1:8444 (CF Allowlist + MFA)'}</span>
+                  <span class="font-normal opacity-75 ml-0.5">&middot; Toggle</span>
+                </button>
                 <span class="text-[#DFDFDF]">|</span>
-                <span>DECT W70B: <strong class="font-medium text-[#1F1F1F]">writer1 &amp; manager Live</strong></span>
+                <span title="Verified via Get-BitLockerVolume ProtectionStatus == On (TPM)">BitLocker: <strong class="font-semibold text-[#18442C]">On (TPM)</strong></span>
                 <span class="text-[#DFDFDF]">|</span>
-                <span>Shopmonkey CDC: <strong class="font-medium text-[#1F1F1F]">Active</strong></span>
+                <span>DECT W70B: <strong class="font-medium text-[#1F1F1F]">${isOfflineLan() ? 'Twilio Press-1 Mobile Failover' : 'writer1 &amp; manager Live'}</strong></span>
+                <span class="text-[#DFDFDF]">|</span>
+                <span>Shopmonkey CDC: <strong class="font-medium ${isOfflineLan() ? 'text-[#A98000]' : 'text-[#1F1F1F]'}">${isOfflineLan() ? 'Cached (WAN Down)' : 'Active'}</strong></span>
                 <span class="text-[#DFDFDF]">|</span>
                 <span>Local AI: <strong class="font-medium text-[#18442C]">${escHtml(state.localAiLeaseLabel)}</strong></span>
                 <span class="text-[#DFDFDF]">|</span>
                 <span>Restic: <strong class="font-medium text-[#1F1F1F]">38m ago</strong></span>
               </div>
               <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">San Carlos Command Desk</h1>
-              ${isTech() ? `<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F2F7F4] border border-[#18442C]/25 text-[#18442C] text-[12px] font-medium mt-1">Technician RBAC View · Search, Walk-In Intake, Bay/Sublet Status &amp; Internal Notes Active (Wholesale margins &amp; outbound client blasts hidden)</div>` : ''}
+              ${isOfflineLan() ? `
+                <div class="p-3 rounded-[6px] bg-[#FFFBEB] border border-[#A98000]/40 text-[12px] text-[#92400E] leading-relaxed">
+                  <strong>OFFLINE LAN MODE (:8443) &middot; Comcast WAN Unreachable</strong> &mdash; Phones active on Twilio Serverless Press-1 Mobile Failover &amp; Cloud Voicemail. Serving over <code class="font-mono text-[11px]">Private LocalSubnet</code> listener (<code class="font-mono text-[11px]">192.168.1.20:8443</code>, isolated from <code class="font-mono text-[11px]">127.0.0.1:8444</code> tunnel loopback). Omni-Search, Dossiers, Walk-In Quick-Log, Internal Notes, local <code class="font-mono text-[11px]">.opus</code> audio, and <code class="font-mono text-[11px]">v_client_safe_dossier</code> template drafts remain 100% live.
+                </div>
+              ` : ''}
+              ${isTech() ? `<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F2F7F4] border border-[#18442C]/25 text-[#18442C] text-[12px] font-medium mt-1">Technician RBAC View (${escHtml(state.currentUser.email)}) &middot; Search, Walk-In Intake, Bay/Sublet Status &amp; Internal Notes Active (Wholesale margins, audio &amp; outbound client blasts stripped)</div>` : ''}
             </div>
 
             <div class="flex items-center gap-7 text-left shrink-0">
@@ -1205,7 +1380,7 @@
                       { id: 'followup', label: `Follow-Ups (${followups.length})` },
                       { id: 'exceptions', label: `Live Exceptions (${excCount})` }
                     ].map(f => `
-                      <button onclick="state.deskFilter='${f.id}'; render()" class="px-3 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer transition ${state.deskFilter === f.id ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${f.label}</button>
+                      <button onclick="state.deskFilter='${escJsArg(f.id)}'; render()" class="px-3 py-1 rounded-full text-[11.5px] font-semibold cursor-pointer transition ${state.deskFilter === f.id ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${escHtml(f.label)}</button>
                     `).join('')}
                   </div>
                 </div>
@@ -1238,10 +1413,10 @@
                       ` : ''}
                       ${isTech() ? `<div class="text-[11.5px] text-[#61666B]">Writer / Manager confirms financial quote proposals.</div>` : `
                       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <button onclick="dismissStagedCallProposal('${cp.id}', true)" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">File as General Vendor Call (0 ROs)</button>
+                        <button onclick="dismissStagedCallProposal('${escJsArg(cp.id)}', true)" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">File as General Vendor Call (0 ROs)</button>
                         <div class="flex items-center gap-2">
-                          <button onclick="dismissStagedCallProposal('${cp.id}', false)" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] cursor-pointer">Dismiss</button>
-                          <button onclick="approveStagedCallProposal('${cp.id}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Approve &amp; Confirm (${cp.quotes.length || 1}) &check;</button>
+                          <button onclick="dismissStagedCallProposal('${escJsArg(cp.id)}', false)" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] cursor-pointer">Dismiss</button>
+                          <button onclick="approveStagedCallProposal('${escJsArg(cp.id)}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Approve &amp; Confirm (${escHtml(cp.quotes.length || 1)}) &check;</button>
                         </div>
                       </div>`}
                     </div>
@@ -1259,10 +1434,21 @@
                         <div class="text-[13px] text-[#33363A] italic bg-white p-2.5 rounded border border-[#EDEDED]">&ldquo;${escHtml(redactForTech(sp.verbatim))}&rdquo; <span class="not-italic text-[11.5px] text-[#9A9FA5]">— ${escHtml(sp.sourceLabel)}</span></div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                           <span class="text-[12.5px] text-[#1F1F1F]">Proposed Stage: <strong class="text-[#006503]">${escHtml(sp.proposedStage)}</strong> · ETA: <strong>${escHtml(sp.proposedEta)}</strong></span>
-                          <div class="flex items-center gap-2">
-                            <button onclick="dismissSubletProposal('${sp.id}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] cursor-pointer">Dismiss</button>
-                            <button onclick="applySubletProposal('${sp.id}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Apply: ${escHtml(sp.proposedStage)} &check;</button>
-                          </div>
+                          ${isTech()
+                            ? `<span class="text-[11.5px] text-[#61666B]">Read-only (Writer / Manager confirms sublet proposals)</span>`
+                            : `<div class="flex flex-wrap items-center gap-2">
+                                ${sp.candidateSubletIds && sp.candidateSubletIds.length > 1 ? `
+                                  <select onchange="switchSubletProposalTarget('${escJsArg(sp.id)}', this.value)" class="px-2.5 py-1 rounded border border-[#DFDFDF] bg-white text-[11.5px] cursor-pointer">
+                                    ${sp.candidateSubletIds.map(cid => {
+                                      const cs = state.subletJobs.find(x => x.id === cid);
+                                      return `<option value="${escHtml(cid)}" ${cid === sp.subletId ? 'selected' : ''}>Switch Car: ${escHtml(cs ? cs.vehicleYmm + ' · ' + cs.title.slice(0, 22) + '...' : cid)}</option>`;
+                                    }).join('')}
+                                  </select>
+                                ` : ''}
+                                <button onclick="dismissSubletProposal('${escJsArg(sp.id)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] cursor-pointer">Dismiss</button>
+                                <button onclick="applySubletProposal('${escJsArg(sp.id)}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Apply: ${escHtml(sp.proposedStage)} &check;</button>
+                              </div>`
+                          }
                         </div>
                       </div>
                     `;
@@ -1275,15 +1461,18 @@
                           <span>Suggested Multi-RO Link · ${escHtml(e.actor)}</span>
                           <span class="text-[#9A9FA5] font-normal">· ${escHtml(e.timeLabel)}</span>
                         </div>
-                        <div class="text-[13.5px] text-[#1F1F1F]">${escHtml(e.summary)}</div>
+                        <div class="text-[13.5px] text-[#1F1F1F]">${escHtml(redactForTech(e.summary))}</div>
                         <div class="text-[12px] text-[#61666B]">Suggested Link (` + '`link_state = suggested`' + `): <strong>${escHtml(e.suggestedLabel)}</strong></div>
                       </div>
-                      <div class="flex items-center gap-2 shrink-0 self-start sm:self-center">
-                        <button onclick="fileAsGeneralVendorCall('${e.id}')" class="px-3 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] cursor-pointer">General Call</button>
-                        <button onclick="attachSuggestedRo('${e.id}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">
-                          Confirm RO #1039 &check;
-                        </button>
-                      </div>
+                      ${isTech()
+                        ? `<span class="text-[11.5px] text-[#61666B] shrink-0">Writer / Manager confirms call-to-RO links</span>`
+                        : `<div class="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                            <button onclick="fileAsGeneralVendorCall('${escJsArg(e.id)}')" class="px-3 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] cursor-pointer">General Call</button>
+                            <button onclick="attachSuggestedRo('${escJsArg(e.id)}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">
+                              Confirm RO #1039 &check;
+                            </button>
+                          </div>`
+                      }
                     </div>
                   `).join('') : ''}
 
@@ -1301,9 +1490,9 @@
                           <div class="text-[13px] text-[#1F1F1F] pl-4">${escHtml(redactForTech(e.followupReason))}</div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0 pl-4 sm:pl-0">
-                          ${cust && !isTech() ? `<button onclick="openSmsModal('${cust.id}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
-                          ${cust ? `<button onclick="openCustomerInWorkspace('${cust.id}', 'all')" class="px-3 py-1 rounded-full border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white transition text-[12px] font-semibold cursor-pointer">Open</button>` : ''}
-                          ${!isTech() ? `<button onclick="resolveFollowup('${e.id}')" class="px-3 py-1 rounded-[6.4px] bg-[#18442C] hover:bg-[#006503] text-white text-[12px] cursor-pointer">Resolve</button>` : ''}
+                          ${cust && !isTech() ? `<button onclick="openSmsModal('${escJsArg(cust.id)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
+                          ${cust ? `<button onclick="openCustomerInWorkspace('${escJsArg(cust.id)}', 'all')" class="px-3 py-1 rounded-full border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white transition text-[12px] font-semibold cursor-pointer">Open</button>` : ''}
+                          ${!isTech() ? `<button onclick="resolveFollowup('${escJsArg(e.id)}')" class="px-3 py-1 rounded-[6.4px] bg-[#18442C] hover:bg-[#006503] text-white text-[12px] cursor-pointer">Resolve</button>` : ''}
                         </div>
                       </div>
                     `;
@@ -1314,9 +1503,9 @@
                       <div class="space-y-0.5 min-w-0">
                         <div class="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#B91C1C]">Live SQL Exception · ${escHtml(f.level)}</div>
                         <div class="text-[13.5px] font-semibold text-[#1F1F1F]">${escHtml(f.title)}</div>
-                        <div class="text-[12.5px] text-[#61666B]">${escHtml(f.detail)}</div>
+                        <div class="text-[12.5px] text-[#61666B]">${escHtml(redactForTech(f.detail))}</div>
                       </div>
-                      <button onclick="openCustomerInWorkspace('${f.customerId}', 'all')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium shrink-0 self-start sm:self-center cursor-pointer">Inspect &rarr;</button>
+                      <button onclick="openCustomerInWorkspace('${escJsArg(f.customerId)}', 'all')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium shrink-0 self-start sm:self-center cursor-pointer">Inspect &rarr;</button>
                     </div>
                   `).join('') : ''}
 
@@ -1336,7 +1525,7 @@
                     const ro = c.ros.find(r => r.isOpen);
                     const dot = c.silenceState === 'overdue' ? 'bg-[#B91C1C]' : c.silenceState === 'attention' ? 'bg-[#A98000]' : 'bg-[#006503]';
                     return `
-                      <div onclick="openCustomerInWorkspace('${c.id}', 'all')" class="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#FAFAFA] transition cursor-pointer">
+                      <div onclick="openCustomerInWorkspace('${escJsArg(c.id)}', 'all')" class="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3 hover:bg-[#FAFAFA] transition cursor-pointer">
                         <div class="space-y-0.5">
                           <div class="flex items-center gap-2">
                             <span class="text-[14px] font-semibold text-[#1F1F1F]">${escHtml(c.primaryVehicle)}</span>
@@ -1349,7 +1538,7 @@
                             <span class="w-2 h-2 rounded-full ${dot}"></span>
                             <span>${escHtml(c.silenceLabel)}</span>
                           </span>
-                          ${ro && !isTech() ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-0.5 rounded-[5px]">${fmtMoney(ro.estCents)}</span>` : ''}
+                          ${ro && !isTech() ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-0.5 rounded-[5px]">${escHtml(fmtMoney(ro.estCents))}</span>` : ''}
                         </div>
                       </div>
                     `;
@@ -1370,7 +1559,7 @@
                 ${recentStream.map(e => {
                   const cust = state.customers.find(c => c.id === e.customerId);
                   return `
-                    <div onclick="${cust ? `openCustomerInWorkspace('${cust.id}', 'all')` : `state.deskFilter='review'; render()`}" class="p-4 sm:px-5 space-y-1.5 hover:bg-[#FAFAFA] transition cursor-pointer">
+                    <div onclick="${cust ? `openCustomerInWorkspace('${escJsArg(cust.id)}', 'all')` : `state.deskFilter='review'; render()`}" class="p-4 sm:px-5 space-y-1.5 hover:bg-[#FAFAFA] transition cursor-pointer">
                       <div class="flex items-baseline justify-between gap-2">
                         <span class="text-[13.5px] font-semibold text-[#1F1F1F] truncate">${escHtml(e.actor)}</span>
                         <span class="text-[11.5px] text-[#9A9FA5] shrink-0">${escHtml(e.timeLabel)}</span>
@@ -1395,6 +1584,14 @@
     // (Zero z-50 auto-popping modals; CIPA Mode A vs Mode B + 1:N Multi-RO tags)
     // =========================================================================
     function triggerSimulatedCall(kind) {
+      if (isTech()) {
+        showToast('RBAC (403): Live telephony controls & call events are omitted from the technician /ws room.');
+        return;
+      }
+      if (isOfflineLan()) {
+        showToast('WAN Offline (:8443) — DECT cloud SIP unreachable; inbound calls route via Twilio Serverless Press-1 Mobile Failover.');
+        return;
+      }
       clearInterval(state.liveCallTimerId);
       if (kind === 'customer') {
         state.liveCall = {
@@ -1440,6 +1637,10 @@
     }
 
     function answerSimulatedCall() {
+      if (isTech()) {
+        showToast('RBAC (403): Call claim controls require Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       if (!state.liveCall) return;
       state.liveCall.phase = 'active';
       state.liveCall.claimedBy = state.currentUser.label.split(' · ')[0];
@@ -1448,6 +1649,10 @@
     }
 
     function claimLiveCall() {
+      if (isTech()) {
+        showToast('RBAC (403): Call claim controls require Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       if (!state.liveCall) return;
       state.liveCall.claimedBy = state.currentUser.label.split(' · ')[0];
       showToast(`Call claimed by ${state.liveCall.claimedBy} — other counter monitors collapsed to passive pill.`);
@@ -1455,6 +1660,10 @@
     }
 
     function toggleLiveCallTarget(targetId) {
+      if (isTech()) {
+        showToast('RBAC (403): Live call linking requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       if (!state.liveCall) return;
       const idx = state.liveCall.linkedTargets.indexOf(targetId);
       if (idx >= 0) state.liveCall.linkedTargets.splice(idx, 1);
@@ -1463,6 +1672,10 @@
     }
 
     function discloseAndStartModeBRecording() {
+      if (isTech()) {
+        showToast('RBAC (403): CIPA Mode B recording controls require Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       if (!state.liveCall) return;
       state.liveCall.consentState = 'outbound_mode_b_announced';
       showToast('Played 1.6s bilateral CA disclosure on Conference -> Dual-channel CA_ext recording started.');
@@ -1470,6 +1683,10 @@
     }
 
     function stopAndPurgeLiveRecording() {
+      if (isTech()) {
+        showToast('RBAC (403): CIPA recording controls require Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       if (!state.liveCall) return;
       state.liveCall.consentState = 'opted_out_purged';
       showToast('Recording stopped & purged from Twilio Cloud + local disk (consent_state = opted_out_purged).');
@@ -1563,6 +1780,10 @@
     }
 
     function approveStagedCallProposal(propId) {
+      if (isTech()) {
+        showToast('RBAC (403): Approving staged financial quote proposals requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       const idx = state.stagedCallProposals.findIndex(p => p.id === propId);
       if (idx < 0) return;
       const prop = state.stagedCallProposals[idx];
@@ -1588,6 +1809,10 @@
     }
 
     function dismissStagedCallProposal(propId, asGeneralVendor) {
+      if (isTech()) {
+        showToast('RBAC (403): Reviewing staged call proposals requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       state.stagedCallProposals = state.stagedCallProposals.filter(p => p.id !== propId);
       showToast(asGeneralVendor ? 'Filed as General Vendor Call (review_status = general_org_only).' : 'Staged call proposal dismissed.');
       render();
@@ -1595,7 +1820,7 @@
 
     function renderLiveCallBar() {
       const bar = document.getElementById('liveCallBar');
-      if (!state.liveCall) {
+      if (!state.liveCall || isTech()) {
         bar.classList.add('hidden');
         bar.innerHTML = '';
         return;
@@ -1638,7 +1863,7 @@
         { id: 'cust_dave_lead', label: 'Dave (Pre-RO)' }
       ].map(t => {
         const active = state.liveCall.linkedTargets.includes(t.id);
-        return `<button onclick="toggleLiveCallTarget('${t.id}')" class="px-2 py-0.5 rounded text-[11.5px] border cursor-pointer transition ${active ? 'bg-[#47EB94] text-[#183029] border-[#47EB94] font-semibold' : 'bg-white/5 text-white/75 border-white/20 hover:border-white/50'}">${active ? '&check; ' : '+ '}${escHtml(t.label)}</button>`;
+        return `<button onclick="toggleLiveCallTarget('${escJsArg(t.id)}')" class="px-2 py-0.5 rounded text-[11.5px] border cursor-pointer transition ${active ? 'bg-[#47EB94] text-[#183029] border-[#47EB94] font-semibold' : 'bg-white/5 text-white/75 border-white/20 hover:border-white/50'}">${active ? '&check; ' : '+ '}${escHtml(t.label)}</button>`;
       }).join('');
 
       bar.innerHTML = `
@@ -1646,7 +1871,7 @@
           <div class="flex flex-wrap items-center gap-2.5">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[#47EB94] text-[12px] font-mono">
               <span class="w-2 h-2 rounded-full bg-[#47EB94]"></span>
-              <span id="liveCallTimer">${m}:${s}</span>
+              <span id="liveCallTimer">${escHtml(m)}:${escHtml(s)}</span>
             </span>
             <span class="font-semibold">${escHtml(state.liveCall.caller)}</span>
             ${state.liveCall.claimedBy
@@ -1688,24 +1913,36 @@
       }
       const cust = state.customers.find(c => c.id === (custId || state.selectedCustomerId));
       if (!cust) return;
+      clearDirtyEscapeWarning();
       window.__smsTargetCustId = cust.id;
       const ro = cust.ros.find(r => r.isOpen);
       const isLead = !cust.shopmonkeyId;
       document.getElementById('smsModalSub').textContent = `${cust.name} · ${cust.phones[0]?.value || ''}${ro ? ' · Shopmonkey RO #' + ro.number : ' · Pre-RO Lead'}`;
-      document.getElementById('smsBody').value = buildSmsDraftForCustomer(cust);
+      const initialBody = buildSmsDraftForCustomer(cust);
+      document.getElementById('smsBody').value = initialBody;
+      state.modalBaseline.sms = initialBody;
       const btn = document.getElementById('smsPrimaryBtn');
       if (btn) {
-        btn.innerHTML = isLead ? 'Copy Draft &amp; Create in Shopmonkey &nearr;' : 'Copy &amp; Open Shopmonkey RO &nearr;';
+        if (isOfflineLan()) {
+          btn.innerHTML = 'Copy Draft Locally (Shopmonkey Cloud Offline)';
+        } else {
+          btn.innerHTML = isLead ? 'Copy Draft &amp; Create in Shopmonkey &nearr;' : 'Copy &amp; Open Shopmonkey RO &nearr;';
+        }
       }
       updateSmsCharCount();
       document.getElementById('smsModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('smsBody')?.focus(), 30);
     }
 
     function regenerateAiSmsDraft() {
       const cust = state.customers.find(c => c.id === window.__smsTargetCustId);
       if (!cust) return;
+      clearDirtyEscapeWarning();
       document.getElementById('smsBody').value = buildSmsDraftForCustomer(cust);
       updateSmsCharCount();
+      if (isOfflineLan()) {
+        showToast('Generated deterministic offline template from crm.v_client_safe_dossier.');
+      }
     }
 
     function updateSmsCharCount() {
@@ -1713,8 +1950,21 @@
       document.getElementById('smsCharCount').textContent = `${len} chars (${Math.max(1, Math.ceil(len / 160))} SMS segment)`;
     }
 
-    function closeSmsModal() {
+    function isSmsModalDirty() {
+      const el = document.getElementById('smsModal');
+      if (!el || el.classList.contains('hidden')) return false;
+      return (document.getElementById('smsBody')?.value || '') !== (state.modalBaseline.sms || '');
+    }
+
+    function closeSmsModal(force) {
+      if (!force && isSmsModalDirty()) {
+        state.escapePendingTarget = 'smsModal';
+        document.getElementById('smsDirtyBanner')?.classList.remove('hidden');
+        return false;
+      }
+      clearDirtyEscapeWarning();
       document.getElementById('smsModal').classList.add('hidden');
+      return true;
     }
 
     async function copySmsDraft(openShopmonkey) {
@@ -1739,8 +1989,10 @@
       const cust = state.customers.find(c => c.id === window.__smsTargetCustId);
       const ro = cust?.ros.find(r => r.isOpen);
 
-      closeSmsModal();
-      if (openShopmonkey) {
+      closeSmsModal(true);
+      if (isOfflineLan() && openShopmonkey) {
+        showToast('Verified clipboard copy (:8443 Offline) — Shopmonkey Cloud requires internet; paste once WAN recovers.');
+      } else if (openShopmonkey) {
         if (!cust?.shopmonkeyId) {
           showToast('Verified clipboard copy -> Opening Shopmonkey New Client/Order intake (direct 10DLC Pre-RO SMS planned post-launch).');
         } else {
@@ -1749,108 +2001,6 @@
       } else {
         showToast('Verified: client-safe SMS draft copied to clipboard.');
       }
-    }
-
-    // =========================================================================
-    // VIEW 1: TRIAGE
-    // =========================================================================
-    function renderTriageView() {
-      const followups = state.events.filter(e => e.needsFollowup);
-      const unlinked = state.events.filter(e => !e.roId && e.suggestedRoId);
-      const leads = state.customers.filter(c => c.status === 'provisional_lead');
-
-      let listHtml = '';
-      if (state.triageFilter === 'followup') {
-        listHtml = followups.length === 0
-          ? `<div class="py-16 text-center text-[14px] text-[#61666B]">All client and supplier follow-ups are clear.</div>`
-          : `<div class="divide-y divide-[#EDEDED]">
-              ${followups.map(e => {
-                const cust = state.customers.find(c => c.id === e.customerId);
-                return `
-                  <div class="py-5 px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#FAFAFA] transition-colors">
-                    <div class="space-y-1.5 max-w-2xl">
-                      <div class="flex flex-wrap items-center gap-2.5 text-[12px] text-[#61666B]">
-                        <span class="w-2 h-2 rounded-full bg-[#A98000]"></span>
-                        <span class="font-semibold text-[#1F1F1F] text-[14px]">${cust ? cust.name : e.actor}</span>
-                        ${e.roNumber ? `<span>· RO #${e.roNumber}</span>` : ''}
-                        <span>· ${e.channelLabel}</span>
-                        <span>· ${e.timeLabel}</span>
-                      </div>
-                      <div class="text-[14px] text-[#1F1F1F] font-medium">${e.followupReason}</div>
-                      <div class="text-[13px] text-[#61666B] leading-relaxed">${e.summary}</div>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                      ${cust ? `<button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
-                      ${cust ? `<button onclick="openCustomerInWorkspace('${cust.id}', 'all')" class="px-4 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">Open Dossier</button>` : ''}
-                      <button onclick="resolveFollowup('${e.id}')" class="px-4 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Resolve</button>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>`;
-      } else if (state.triageFilter === 'unlinked') {
-        listHtml = unlinked.length === 0
-          ? `<div class="py-16 text-center text-[14px] text-[#61666B]">All supplier and insurance calls are matched to Repair Orders.</div>`
-          : `<div class="divide-y divide-[#EDEDED]">
-              ${unlinked.map(e => `
-                <div class="py-5 px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div class="space-y-1.5 max-w-2xl">
-                    <div class="text-[12px] text-[#61666B]">${e.channelLabel} · ${e.timeLabel}</div>
-                    <div class="text-[15px] font-semibold text-[#1F1F1F]">${e.actor}</div>
-                    <div class="text-[13.5px] text-[#61666B] leading-relaxed">${e.summary}</div>
-                    <div class="pt-1 text-[13px] text-[#18442C] font-medium">Suggested Match: ${e.suggestedLabel}</div>
-                  </div>
-                  <div class="shrink-0">
-                    <button onclick="attachSuggestedRo('${e.id}')" class="px-4 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[13px] font-medium cursor-pointer">Attach to Repair Order</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>`;
-      } else {
-        listHtml = leads.length === 0
-          ? `<div class="py-16 text-center text-[14px] text-[#61666B]">No unbooked pre-RO inquiries remaining.</div>`
-          : `<div class="divide-y divide-[#EDEDED]">
-              ${leads.map(c => `
-                <div class="py-5 px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div class="space-y-1 max-w-2xl">
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-[15px] font-semibold text-[#1F1F1F]">${c.name}</span>
-                      <span class="text-[13px] text-[#61666B]">· ${c.primaryVehicle} · ${c.phones[0].value}</span>
-                    </div>
-                    <div class="text-[13.5px] text-[#61666B] leading-relaxed">${c.briefing}</div>
-                  </div>
-                  <div class="flex items-center gap-2.5 shrink-0">
-                    <button onclick="openCustomerInWorkspace('${c.id}', 'all')" class="px-4 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">Open</button>
-                    <button onclick="simulateShopmonkeyUpgrade('${c.id}')" class="px-4 py-1.5 rounded-[6.4px] bg-[#18442C] text-white text-[12px] font-medium cursor-pointer">Simulate Shopmonkey Match</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>`;
-      }
-
-      return `
-        <div class="max-w-5xl mx-auto space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <h1 class="text-[28px] sm:text-[32px] font-light tracking-tight text-[#1F1F1F]">Front-Counter Triage</h1>
-              <p class="text-[14px] text-[#61666B] mt-1">Open client callbacks, unlinked supplier quotes, and pre-RO inquiries.</p>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              ${[
-                { id: 'followup', label: `Follow-Ups (${followups.length})` },
-                { id: 'unlinked', label: `Unlinked Calls (${unlinked.length})` },
-                { id: 'leads', label: `Pre-RO Leads (${leads.length})` }
-              ].map(tab => `
-                <button onclick="state.triageFilter='${tab.id}'; render()" class="px-4 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer ${state.triageFilter === tab.id ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${tab.label}</button>
-              `).join('')}
-            </div>
-          </div>
-
-          <div class="bg-white rounded-[8px] border border-[#EDEDED] overflow-hidden">
-            ${listHtml}
-          </div>
-        </div>
-      `;
     }
 
     // =========================================================================
@@ -1875,14 +2025,16 @@
       const custAuths = state.warrantyAuths.filter(a => a.customerId === cust.id && (state.selectedRoFilter === 'all' || a.roId === state.selectedRoFilter));
       const totalSpecs = custQuotes.length + custSublets.length + custAuths.length;
 
+      const effectiveRightTab = isTech() ? 'quotes' : state.rightDrawerTab;
+
       const mobileTabs = `
         <div class="flex lg:hidden border-b border-[#EDEDED] mb-5 gap-6">
           ${[
             { id: 'clients', label: 'Client & Garage' },
             { id: 'timeline', label: `Timeline (${visibleEvents.length})` },
-            { id: 'drawer', label: `Briefing & Procurement (${totalSpecs})` }
+            { id: 'drawer', label: isTech() ? `Bay Procurement (${totalSpecs})` : `Briefing & Procurement (${totalSpecs})` }
           ].map(t => `
-            <button onclick="state.mobilePane='${t.id}'; render()" class="pb-2.5 text-[13px] cursor-pointer border-b-2 ${state.mobilePane === t.id ? 'border-[#1F1F1F] font-semibold text-[#1F1F1F]' : 'border-transparent text-[#61666B]'}">${t.label}</button>
+            <button onclick="state.mobilePane='${escJsArg(t.id)}'; render()" class="pb-2.5 text-[13px] cursor-pointer border-b-2 ${state.mobilePane === t.id ? 'border-[#1F1F1F] font-semibold text-[#1F1F1F]' : 'border-transparent text-[#61666B]'}">${escHtml(t.label)}</button>
           `).join('')}
         </div>
       `;
@@ -1905,7 +2057,7 @@
             ${filteredClients.map(c => {
               const isSelected = c.id === cust.id;
               return `
-                <button onclick="selectCustomer('${c.id}')" class="w-full text-left px-3 py-2.5 rounded-[6px] transition flex items-center justify-between gap-2 cursor-pointer ${isSelected ? 'bg-white shadow-sm border border-[#EDEDED]' : 'hover:bg-white/60'}">
+                <button onclick="selectCustomer('${escJsArg(c.id)}')" class="w-full text-left px-3 py-2.5 rounded-[6px] transition flex items-center justify-between gap-2 cursor-pointer ${isSelected ? 'bg-white shadow-sm border border-[#EDEDED]' : 'hover:bg-white/60'}">
                   <div class="min-w-0">
                     <div class="text-[13.5px] ${isSelected ? 'font-semibold text-[#1F1F1F]' : 'font-medium text-[#3A3D40]'} truncate">${escHtml(c.name)}</div>
                     <div class="text-[12px] text-[#61666B] truncate">${escHtml(c.primaryVehicle)}</div>
@@ -1926,25 +2078,38 @@
               <div class="text-[12px] text-[#61666B] mt-0.5">
                 ${cust.shopmonkeyId ? `Shopmonkey · ${escHtml(cust.shopmonkeyId)}` : 'Pre-RO Lead · Auto-captured'}
               </div>
-              ${cust.status === 'provisional_lead' ? `
-                <button onclick="simulateShopmonkeyUpgrade('${cust.id}')" class="mt-2.5 text-[12px] font-medium text-[#006503] hover:underline cursor-pointer">Simulate Shopmonkey Sync &rarr;</button>
+              ${cust.status === 'provisional_lead' && !isTech() ? `
+                <button onclick="simulateShopmonkeyUpgrade('${escJsArg(cust.id)}')" class="mt-2.5 text-[12px] font-medium text-[#006503] hover:underline cursor-pointer">Simulate Shopmonkey Sync &rarr;</button>
               ` : ''}
             </div>
 
             <div class="space-y-2">
               <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">Direct Contact</div>
-              ${cust.phones.map(p => `
-                <button onclick="dialHandset('${cust.name}', '${p.value}')" class="w-full flex items-center justify-between py-1 text-[13px] text-[#1F1F1F] hover:text-[#006503] transition group cursor-pointer text-left">
-                  <span>${p.value} <span class="text-[#9A9FA5] ml-1">${p.label}</span></span>
-                  <span class="text-[11px] text-[#61666B] opacity-0 group-hover:opacity-100 transition">Call &nearr;</span>
-                </button>
-              `).join('')}
-              ${cust.emails.map(em => `
-                <button onclick="openEmailModal('${cust.id}', '${em.value}', 'ISSIMI Meccanica Update')" class="w-full flex items-center justify-between py-1 text-[13px] text-[#1F1F1F] hover:text-[#006503] transition group cursor-pointer text-left">
-                  <span class="truncate">${em.value}</span>
-                  <span class="text-[11px] text-[#61666B] opacity-0 group-hover:opacity-100 transition shrink-0 ml-2">Email &nearr;</span>
-                </button>
-              `).join('')}
+              ${isTech() ? `
+                ${cust.phones.map(p => `
+                  <div class="w-full flex items-center justify-between py-1 text-[13px] text-[#61666B]">
+                    <span>${escHtml(p.value)} <span class="text-[#9A9FA5] ml-1">${escHtml(p.label)}</span></span>
+                  </div>
+                `).join('')}
+                ${cust.emails.map(em => `
+                  <div class="w-full flex items-center justify-between py-1 text-[13px] text-[#61666B]">
+                    <span class="truncate">${escHtml(em.value)}</span>
+                  </div>
+                `).join('')}
+              ` : `
+                ${cust.phones.map(p => `
+                  <button onclick="dialHandset('${escJsArg(cust.name)}', '${escJsArg(p.value)}')" title="${isOfflineLan() ? 'WAN offline (:8443) — dial from shop mobile' : 'Ring assigned DECT handset'}" class="w-full flex items-center justify-between py-1 text-[13px] ${isOfflineLan() ? 'text-[#9A9FA5]' : 'text-[#1F1F1F] hover:text-[#006503]'} transition group cursor-pointer text-left">
+                    <span>${escHtml(p.value)} <span class="text-[#9A9FA5] ml-1">${escHtml(p.label)}</span></span>
+                    <span class="text-[11px] text-[#61666B] opacity-0 group-hover:opacity-100 transition">${isOfflineLan() ? 'WAN Offline' : 'Call &nearr;'}</span>
+                  </button>
+                `).join('')}
+                ${cust.emails.map(em => `
+                  <button onclick="openEmailModal('${escJsArg(cust.id)}', '${escJsArg(em.value)}', 'ISSIMI Meccanica Update')" class="w-full flex items-center justify-between py-1 text-[13px] text-[#1F1F1F] hover:text-[#006503] transition group cursor-pointer text-left">
+                    <span class="truncate">${escHtml(em.value)}</span>
+                    <span class="text-[11px] text-[#61666B] opacity-0 group-hover:opacity-100 transition shrink-0 ml-2">${isOfflineLan() ? 'Draft &nearr;' : 'Email &nearr;'}</span>
+                  </button>
+                `).join('')}
+              `}
             </div>
 
             <div class="space-y-2.5">
@@ -1952,11 +2117,11 @@
               ${cust.vehicles.map(v => `
                 <div class="space-y-0.5">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-[13.5px] font-medium text-[#1F1F1F]">${v.ymm}</span>
-                    ${v.plate ? `<span class="px-1.5 py-0.5 rounded bg-[#F2F2F2] border border-[#DFDFDF] text-[10.5px] font-mono font-semibold text-[#1F1F1F]">${v.plate}</span>` : ''}
+                    <span class="text-[13.5px] font-medium text-[#1F1F1F]">${escHtml(v.ymm)}</span>
+                    ${v.plate ? `<span class="px-1.5 py-0.5 rounded bg-[#F2F2F2] border border-[#DFDFDF] text-[10.5px] font-mono font-semibold text-[#1F1F1F]">${escHtml(v.plate)}</span>` : ''}
                   </div>
-                  <div class="text-[12px] text-[#61666B]">${v.spec}</div>
-                  <div class="text-[11px] font-mono text-[#9A9FA5]">${v.vin}</div>
+                  <div class="text-[12px] text-[#61666B]">${escHtml(v.spec)}</div>
+                  <div class="text-[11px] font-mono text-[#9A9FA5]">${escHtml(v.vin)}</div>
                 </div>
               `).join('<div class="border-t border-[#EDEDED] my-2"></div>')}
             </div>
@@ -1969,18 +2134,18 @@
               ${cust.ros.length === 0
                 ? `<div class="text-[12.5px] text-[#61666B]">No Repair Order yet. Pre-RO history will attach automatically once booked.</div>`
                 : cust.ros.map(r => `
-                  <div onclick="state.selectedRoFilter = (state.selectedRoFilter === '${r.id}' ? 'all' : '${r.id}'); render()" class="p-3 rounded-[8px] transition cursor-pointer ${r.isOpen ? 'bg-white border border-[#DFDFDF]' : 'opacity-70 hover:opacity-100'} ${state.selectedRoFilter === r.id ? 'ring-1 ring-[#1F1F1F]' : ''}">
+                  <div onclick="state.selectedRoFilter = (state.selectedRoFilter === '${escJsArg(r.id)}' ? 'all' : '${escJsArg(r.id)}'); render()" class="p-3 rounded-[8px] transition cursor-pointer ${r.isOpen ? 'bg-white border border-[#DFDFDF]' : 'opacity-70 hover:opacity-100'} ${state.selectedRoFilter === r.id ? 'ring-1 ring-[#1F1F1F]' : ''}">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="text-[13.5px] font-semibold text-[#1F1F1F]">RO #${r.number}</span>
-                      <span class="text-[12px] text-[#61666B]">${r.status}</span>
+                      <span class="text-[13.5px] font-semibold text-[#1F1F1F]">RO #${escHtml(r.number)}</span>
+                      <span class="text-[12px] text-[#61666B]">${escHtml(r.status)}</span>
                     </div>
                     <div class="mt-2 flex items-center justify-between gap-2">
                       ${isTech()
-                        ? `<span class="text-[11.5px] text-[#61666B]">Financial totals hidden (Tech RBAC)</span>`
+                        ? `<span class="text-[11.5px] text-[#61666B]">Financial totals stripped (Tech RBAC)</span>`
                         : `<span class="inline-block bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">
-                             Est: ${fmtMoney(r.estCents)} · Auth: ${fmtMoney(r.authCents)}
-                           </span>`}
-                      <span onclick="event.stopPropagation(); showToast('Opens RO #${r.number} directly in Shopmonkey.')" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline">SM &nearr;</span>
+                             Est: ${escHtml(fmtMoney(r.estCents))} · Auth: ${escHtml(fmtMoney(r.authCents))}
+                           </span>
+                           <span onclick="event.stopPropagation(); showToast('${isOfflineLan() ? 'Shopmonkey Cloud requires internet (:8443 Offline).' : 'Opens RO #' + escJsArg(r.number) + ' directly in Shopmonkey.'}')" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline">SM &nearr;</span>`}
                     </div>
                   </div>
                 `).join('')
@@ -1997,27 +2162,27 @@
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h1 class="text-[24px] font-light tracking-tight text-[#1F1F1F]">
-                    ${openRo ? `${openRo.ymm}` : cust.primaryVehicle}
+                    ${escHtml(openRo ? openRo.ymm : cust.primaryVehicle)}
                   </h1>
                   <p class="text-[13px] text-[#61666B] mt-0.5">
-                    ${openRo ? `Active RO #${openRo.number} · ${openRo.status}` : `${cust.name} · Pre-RO Communication Feed`}
+                    ${openRo ? `Active RO #${escHtml(openRo.number)} · ${escHtml(openRo.status)}` : `${escHtml(cust.name)} · Pre-RO Communication Feed`}
                   </p>
                 </div>
 
                 <!-- Action Pills: Call, Draft SMS, Email, Walk-In -->
                 <div class="flex items-center gap-2 flex-wrap">
                   ${!isTech() ? `
-                    <button onclick="dialHandset('${escHtml(cust.name)}', '${escHtml(cust.phones[0]?.value || '')}')" class="px-3.5 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">
-                      Call
+                    <button onclick="dialHandset('${escJsArg(cust.name)}', '${escJsArg(cust.phones[0]?.value || '')}')" title="${isOfflineLan() ? 'WAN offline (:8443) — dial from shop mobile' : 'Ring assigned DECT handset'}" class="px-3.5 py-1.5 rounded-full border ${isOfflineLan() ? 'border-[#DFDFDF] text-[#9A9FA5]' : 'border-[#1F1F1F] text-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white'} text-[12px] font-semibold transition cursor-pointer">
+                      ${isOfflineLan() ? 'Call (WAN Down)' : 'Call'}
                     </button>
-                    <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                    <button onclick="openSmsModal('${escJsArg(cust.id)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
                       Draft SMS
                     </button>
-                    <button onclick="openEmailModal('${cust.id}', '${escHtml(cust.emails[0]?.value || '')}', 'ISSIMI Meccanica — ${escHtml(cust.primaryVehicle)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                    <button onclick="openEmailModal('${escJsArg(cust.id)}', '${escJsArg(cust.emails[0]?.value || '')}', 'ISSIMI Meccanica — ${escJsArg(cust.primaryVehicle)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
                       Email
                     </button>
                   ` : ''}
-                  <button onclick="openWalkInModal('${cust.id}')" class="px-3 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] text-[#1F1F1F] font-medium transition cursor-pointer">
+                  <button onclick="openWalkInModal('${escJsArg(cust.id)}')" class="px-3 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] text-[#1F1F1F] font-medium transition cursor-pointer">
                     + Walk-In
                   </button>
                 </div>
@@ -2031,16 +2196,16 @@
                   { id: 'insurance', label: `Insurance (${counts.insurance})` },
                   { id: 'internal', label: `Internal (${counts.internal})` }
                 ].map(tab => `
-                  <button onclick="state.timelineScope='${tab.id}'; render()" class="pb-1 whitespace-nowrap cursor-pointer transition ${state.timelineScope === tab.id ? 'font-semibold text-[#1F1F1F] border-b-[1.5px] border-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
-                    ${tab.label}
+                  <button onclick="state.timelineScope='${escJsArg(tab.id)}'; render()" class="pb-1 whitespace-nowrap cursor-pointer transition ${state.timelineScope === tab.id ? 'font-semibold text-[#1F1F1F] border-b-[1.5px] border-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
+                    ${escHtml(tab.label)}
                   </button>
                 `).join('')}
               </div>
 
               <!-- Quick Internal Staff Note Bar -->
               <div class="flex items-center gap-2 pt-1">
-                <input id="dossierInternalNote" type="text" placeholder="Add staff-only internal note (excluded from v_client_safe_dossier)..." onkeydown="if(event.key==='Enter') addDossierInternalNote('${cust.id}')" class="flex-1 bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[12.5px]" />
-                <button onclick="addDossierInternalNote('${cust.id}')" class="px-3 py-1.5 rounded-[6.4px] border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer shrink-0">+ Note</button>
+                <input id="dossierInternalNote" type="text" placeholder="Add staff-only internal note (excluded from v_client_safe_dossier)..." onkeydown="if(event.key==='Enter') { event.preventDefault(); addDossierInternalNote('${escJsArg(cust.id)}'); }" class="flex-1 bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[12.5px]" />
+                <button onclick="addDossierInternalNote('${escJsArg(cust.id)}')" class="px-3 py-1.5 rounded-[6.4px] border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer shrink-0">+ Note</button>
               </div>
             </div>
 
@@ -2060,53 +2225,54 @@
         <aside class="${state.mobilePane === 'drawer' ? 'block' : 'hidden'} lg:block lg:col-span-4 space-y-4">
           <div class="flex items-center justify-between border-b border-[#EDEDED] pb-2.5">
             <div class="flex items-center gap-5">
-              <button onclick="state.rightDrawerTab='briefing'; render()" class="text-[13px] cursor-pointer transition ${state.rightDrawerTab === 'briefing' ? 'font-semibold text-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
-                Executive Briefing
-              </button>
-              <button onclick="state.rightDrawerTab='quotes'; render()" class="text-[13px] cursor-pointer transition flex items-center gap-1.5 ${state.rightDrawerTab === 'quotes' ? 'font-semibold text-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
-                <span>Procurement &amp; Claims</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[11px] bg-[#EDEDED] text-[#1F1F1F]">${totalSpecs}</span>
+              ${!isTech() ? `
+                <button onclick="state.rightDrawerTab='briefing'; render()" class="text-[13px] cursor-pointer transition ${effectiveRightTab === 'briefing' ? 'font-semibold text-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
+                  Executive Briefing
+                </button>
+              ` : ''}
+              <button onclick="state.rightDrawerTab='quotes'; render()" class="text-[13px] cursor-pointer transition flex items-center gap-1.5 ${effectiveRightTab === 'quotes' ? 'font-semibold text-[#1F1F1F]' : 'text-[#61666B] hover:text-[#1F1F1F]'}">
+                <span>${isTech() ? 'Bay Parts &amp; Sublet Stages' : 'Procurement &amp; Claims'}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[11px] bg-[#EDEDED] text-[#1F1F1F]">${escHtml(totalSpecs)}</span>
               </button>
             </div>
+            ${isTech() ? `<span class="text-[11px] text-[#18442C] font-medium">Costs Redacted</span>` : ''}
           </div>
 
-          ${state.rightDrawerTab === 'briefing' ? `
+          ${effectiveRightTab === 'briefing' ? `
             <div class="bg-[#183029] text-white rounded-[8px] p-6 space-y-4">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] uppercase tracking-[0.12em] text-[#47EB94] font-medium">${isTech() ? 'Bay Briefing · Tech RBAC' : 'Catch Me Up · Gemini 4 Neon'}</span>
-                ${!isTech() ? `<button onclick="showToast('Regenerated internal briefing via gemini-4-neon (store=false ZDR, briefing_input_version bumped).')" class="text-[11px] text-white/65 hover:text-white cursor-pointer">&#8635; Regenerate</button>` : ''}
+                <span class="text-[11px] uppercase tracking-[0.12em] text-[#47EB94] font-medium">Catch Me Up · Gemini 4 Neon${isOfflineLan() ? ' (Cached · Offline)' : ''}</span>
+                <button onclick="regenerateBriefing('${escJsArg(cust.id)}')" class="text-[11px] ${isOfflineLan() ? 'text-white/40 cursor-not-allowed' : 'text-white/65 hover:text-white cursor-pointer'}">&#8635; ${isOfflineLan() ? 'Cached (:8443)' : 'Regenerate'}</button>
               </div>
-              <div class="text-[10.5px] uppercase tracking-wider text-white/50">${isTech() ? 'Wholesale Margins &amp; Dollars Stripped by API' : 'Writer / Manager View · Wholesale Costs Visible Here'}</div>
-              <p class="text-[14px] font-light leading-[1.75] text-white/95">${escHtml(redactForTech(cust.briefing))}</p>
+              <div class="text-[10.5px] uppercase tracking-wider text-white/50">Writer / Manager View · Wholesale Costs Visible Here</div>
+              <p class="text-[14px] font-light leading-[1.75] text-white/95">${escHtml(cust.briefing)}</p>
 
-              ${!isTech() && state.deepAuditOpen[cust.id] ? `
+              ${state.deepAuditOpen[cust.id] ? `
                 <div class="p-3.5 rounded-[6px] bg-white/10 border border-white/15 space-y-1.5 text-[12.5px]">
-                  <div class="text-[10.5px] uppercase tracking-[0.1em] text-[#47EB94] font-semibold">Deep Case Audit · Gemini 4 Carbon</div>
+                  <div class="text-[10.5px] uppercase tracking-[0.1em] text-[#47EB94] font-semibold">Deep Case Audit · Gemini 4 Carbon${isOfflineLan() ? ' (Cached)' : ''}</div>
                   <div class="text-white/90 leading-relaxed">
-                    Cross-checked all promises, authorizations, and procurement timestamps: ${openRo ? `RO #${escHtml(openRo.number)} authorized ${fmtMoney(openRo.authCents)} vs. ${fmtMoney(openRo.estCents)} estimate.` : 'Pre-RO inquiry awaiting drop-off date confirmation.'} Zero unconsented recordings in cloud context.
+                    Cross-checked all promises, authorizations, and procurement timestamps: ${openRo ? `RO #${escHtml(openRo.number)} authorized ${escHtml(fmtMoney(openRo.authCents))} vs. ${escHtml(fmtMoney(openRo.estCents))} estimate.` : 'Pre-RO inquiry awaiting drop-off date confirmation.'} Zero unconsented recordings in cloud context.
                   </div>
                 </div>
               ` : ''}
 
-              ${!isTech() ? `
-                <div class="pt-2 flex flex-wrap items-center gap-2">
-                  <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-2 rounded-full bg-white text-[#183029] hover:opacity-90 transition text-[12px] font-semibold cursor-pointer">
-                    Draft Redacted SMS
-                  </button>
-                  <button onclick="draftCustomerUpdate('${cust.id}')" class="px-3.5 py-2 rounded-full border border-white/40 hover:bg-white hover:text-[#183029] transition text-[12px] font-semibold cursor-pointer">
-                    Draft Redacted Email
-                  </button>
-                  <button onclick="state.deepAuditOpen['${cust.id}'] = !state.deepAuditOpen['${cust.id}']; render()" class="px-3 py-2 rounded-full border border-white/25 hover:border-white/60 text-white/85 text-[11.5px] cursor-pointer">
-                    ${state.deepAuditOpen[cust.id] ? 'Hide Carbon Audit' : 'Deep Audit (Carbon)'}
-                  </button>
-                </div>
-              ` : ''}
+              <div class="pt-2 flex flex-wrap items-center gap-2">
+                <button onclick="openSmsModal('${escJsArg(cust.id)}')" class="px-3.5 py-2 rounded-full bg-white text-[#183029] hover:opacity-90 transition text-[12px] font-semibold cursor-pointer">
+                  Draft Redacted SMS
+                </button>
+                <button onclick="draftCustomerUpdate('${escJsArg(cust.id)}')" class="px-3.5 py-2 rounded-full border border-white/40 hover:bg-white hover:text-[#183029] transition text-[12px] font-semibold cursor-pointer">
+                  Draft Redacted Email
+                </button>
+                <button onclick="toggleDeepAudit('${escJsArg(cust.id)}')" class="px-3 py-2 rounded-full border border-white/25 hover:border-white/60 ${isOfflineLan() && !state.deepAuditCached[cust.id] ? 'text-white/40' : 'text-white/85'} text-[11.5px] cursor-pointer">
+                  ${state.deepAuditOpen[cust.id] ? 'Hide Carbon Audit' : 'Deep Audit (Carbon)'}
+                </button>
+              </div>
             </div>
 
             ${totalSpecs > 0 ? `
               <div onclick="state.rightDrawerTab='quotes'; render()" class="bg-white rounded-[8px] border border-[#EDEDED] p-4 flex items-center justify-between cursor-pointer hover:border-[#1F1F1F] transition">
                 <div class="text-[13px]">
-                  <span class="font-semibold text-[#1F1F1F]">${custQuotes.length} Parts · ${custSublets.length} Sublets · ${custAuths.length} Claims</span>
+                  <span class="font-semibold text-[#1F1F1F]">${escHtml(custQuotes.length)} Parts · ${escHtml(custSublets.length)} Sublets · ${escHtml(custAuths.length)} Claims</span>
                   <div class="text-[12px] text-[#61666B] mt-0.5">Unified dossier procurement &amp; authorizations</div>
                 </div>
                 <span class="text-[13px] text-[#006503] font-medium">Review &rarr;</span>
@@ -2117,8 +2283,8 @@
               <!-- 1. Physical Parts Quotes -->
               <div class="space-y-3">
                 <div class="flex items-center justify-between">
-                  <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#61666B]">Parts Quotes (${custQuotes.length})</span>
-                  <button onclick="triggerSimulatedCall('vendor')" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">+ Dial Parts IVR</button>
+                  <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#61666B]">Parts Quotes (${escHtml(custQuotes.length)})</span>
+                  ${!isTech() ? `<button onclick="triggerSimulatedCall('vendor')" class="text-[12px] ${isOfflineLan() ? 'text-[#9A9FA5]' : 'text-[#006503] hover:underline'} font-medium cursor-pointer">+ Dial Parts IVR</button>` : ''}
                 </div>
                 ${custQuotes.length === 0
                   ? `<div class="text-[13px] text-[#61666B] py-1">No physical part quotes recorded yet.</div>`
@@ -2130,18 +2296,25 @@
                               <div class="text-[13.5px] font-semibold text-[#1F1F1F]">${escHtml(q.description)}</div>
                               <div class="text-[12px] font-mono text-[#61666B]">
                                 ${escHtml(q.partNumber)} · ${escHtml(q.vendorName)}
-                                <button onclick="copyQuickSnippet('${escHtml(q.partNumber)}')" class="ml-1 text-[11px] text-[#006503] hover:underline cursor-pointer">Copy #</button>
+                                <button onclick="copyQuickSnippet('${escJsArg(q.partNumber)}')" class="ml-1 text-[11px] text-[#006503] hover:underline cursor-pointer">Copy #</button>
                               </div>
                             </div>
-                            <button onclick="cycleQuoteStatus('${q.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer ${
-                              q.status === 'ordered' ? 'bg-[#18442C] text-white' :
-                              q.status === 'selected' ? 'bg-[#1F1F1F] text-white' :
-                              'bg-[#F2F2F2] text-[#61666B]'
-                            }">${escHtml(q.status)}</button>
+                            ${isTech()
+                              ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                  q.status === 'ordered' ? 'bg-[#18442C] text-white' :
+                                  q.status === 'selected' ? 'bg-[#1F1F1F] text-white' :
+                                  'bg-[#F2F2F2] text-[#61666B]'
+                                }">${escHtml(q.status)}</span>`
+                              : `<button onclick="cycleQuoteStatus('${escJsArg(q.id)}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer ${
+                                  q.status === 'ordered' ? 'bg-[#18442C] text-white' :
+                                  q.status === 'selected' ? 'bg-[#1F1F1F] text-white' :
+                                  'bg-[#F2F2F2] text-[#61666B]'
+                                }">${escHtml(q.status)}</button>`
+                            }
                           </div>
                           <div class="flex items-center justify-between text-[12.5px] pt-1">
                             <span class="text-[#61666B]">${escHtml(q.eta)}</span>
-                            <span class="font-semibold text-[#1F1F1F]">${fmtMoney(q.costCents)} <span class="font-normal text-[#9A9FA5]">/ ${fmtMoney(q.listCents)}</span></span>
+                            ${!isTech() ? `<span class="font-semibold text-[#1F1F1F]">${escHtml(fmtMoney(q.costCents))} <span class="font-normal text-[#9A9FA5]">/ ${escHtml(fmtMoney(q.listCents))}</span></span>` : ''}
                           </div>
                         </div>
                       `).join('')}
@@ -2152,8 +2325,8 @@
               <!-- 2. Active Sublets & Specialists (Unified into Client Dossier!) -->
               <div class="pt-4 border-t border-[#EDEDED] space-y-3">
                 <div class="flex items-center justify-between">
-                  <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#61666B]">Active Sublets (${custSublets.length})</span>
-                  <button onclick="openSubletModal('offsite_part')" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">+ Track Sublet</button>
+                  <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#61666B]">Active Sublets (${escHtml(custSublets.length)})</span>
+                  ${!isTech() ? `<button onclick="openSubletModal('offsite_part')" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">+ Track Sublet</button>` : ''}
                 </div>
                 ${custSublets.length === 0
                   ? `<div class="text-[13px] text-[#61666B] py-1">No sent-out parts or mobile specialists on this car.</div>`
@@ -2167,20 +2340,22 @@
                                 <div class="text-[13.5px] font-semibold text-[#1F1F1F]">${escHtml(s.title)}</div>
                                 <div class="text-[12px] text-[#61666B]">${escHtml(s.vendorName)} · ${escHtml(s.etaLabel)}</div>
                               </div>
-                              <button onclick="openSubletInBoard('${s.id}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border cursor-pointer ${s.isAttention ? 'border-[#A98000] text-[#A98000]' : 'border-[#18442C] text-[#18442C] bg-[#F2F7F4]'}">${escHtml(s.stage)} &nearr;</button>
+                              <button onclick="openSubletInBoard('${escJsArg(s.id)}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border cursor-pointer ${s.isAttention ? 'border-[#A98000] text-[#A98000]' : 'border-[#18442C] text-[#18442C] bg-[#F2F7F4]'}">${escHtml(s.stage)} &nearr;</button>
                             </div>
                             <div class="flex items-center justify-between text-[12px] text-[#61666B]">
                               <span class="truncate mr-2">${escHtml(s.logistics)}</span>
-                              <span class="font-semibold text-[#1F1F1F] shrink-0">${fmtMoney(s.costCents)}</span>
+                              ${!isTech() ? `<span class="font-semibold text-[#1F1F1F] shrink-0">${escHtml(fmtMoney(s.finalCostCents != null ? s.finalCostCents : s.quotedCostCents))}</span>` : ''}
                             </div>
                             ${pendingProp ? `
                               <div class="p-2.5 rounded bg-[#F4F9F5] border border-[#18442C]/25 space-y-1.5 text-[12px]">
                                 <div class="font-semibold text-[#18442C]">Staged Proposal: ${escHtml(pendingProp.proposedStage)}</div>
-                                <div class="text-[#33363A] italic">&ldquo;${escHtml(pendingProp.verbatim)}&rdquo;</div>
-                                <div class="flex items-center gap-2 pt-0.5">
-                                  <button onclick="applySubletProposal('${pendingProp.id}')" class="px-2.5 py-1 rounded bg-[#006503] text-white text-[11.5px] font-medium cursor-pointer">Apply &check;</button>
-                                  <button onclick="dismissSubletProposal('${pendingProp.id}')" class="px-2.5 py-1 rounded border border-[#DFDFDF] bg-white text-[11.5px] cursor-pointer">Dismiss</button>
-                                </div>
+                                <div class="text-[#33363A] italic">&ldquo;${escHtml(redactForTech(pendingProp.verbatim))}&rdquo;</div>
+                                ${!isTech() ? `
+                                  <div class="flex items-center gap-2 pt-0.5">
+                                    <button onclick="applySubletProposal('${escJsArg(pendingProp.id)}')" class="px-2.5 py-1 rounded bg-[#006503] text-white text-[11.5px] font-medium cursor-pointer">Apply &check;</button>
+                                    <button onclick="dismissSubletProposal('${escJsArg(pendingProp.id)}')" class="px-2.5 py-1 rounded border border-[#DFDFDF] bg-white text-[11.5px] cursor-pointer">Dismiss</button>
+                                  </div>
+                                ` : `<div class="text-[11px] text-[#61666B]">Writer / Manager confirms sublet proposals</div>`}
                               </div>
                             ` : ''}
                           </div>
@@ -2193,8 +2368,8 @@
               <!-- 3. Insurance & Extended Warranty Authorizations -->
               <div class="pt-4 border-t border-[#EDEDED] space-y-3">
                 <div class="flex items-center justify-between">
-                  <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#61666B]">Claims &amp; Warranty (${custAuths.length})</span>
-                  <button onclick="dialHandset('Hagerty Collector Claims', '(800) 922-4050 ext 4418', 'Claim Auth')" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">+ Call Adjuster</button>
+                  <span class="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#61666B]">Claims &amp; Warranty (${escHtml(custAuths.length)})</span>
+                  ${!isTech() ? `<button onclick="dialHandset('Hagerty Collector Claims', '(800) 922-4050 ext 4418', 'Claim Auth')" class="text-[12px] ${isOfflineLan() ? 'text-[#9A9FA5]' : 'text-[#006503] hover:underline'} font-medium cursor-pointer">+ Call Adjuster</button>` : ''}
                 </div>
                 ${custAuths.length === 0
                   ? `<div class="text-[13px] text-[#61666B] py-1">No insurance or warranty authorizations attached.</div>`
@@ -2205,11 +2380,14 @@
                           <span class="bg-[#18442C] text-white text-[11px] px-2 py-0.5 rounded-[4px] font-mono">${escHtml(a.authCode)}</span>
                         </div>
                         <div class="text-[12.5px] text-[#61666B]">Claim ${escHtml(a.claimNumber)} · ${escHtml(a.adjuster)}</div>
-                        <div class="text-[13px] text-[#1F1F1F]">
-                          Approved: <strong>${fmtMoney(a.approvedTotalCents)}</strong> (${a.approvedHours} hrs @ ${fmtMoney(a.laborRateCents)}/hr)
-                        </div>
+                        ${isTech()
+                          ? `<div class="text-[12.5px] text-[#61666B]">Approved Labor: <strong>${escHtml(a.approvedHours)} hrs</strong> · Dollar totals stripped (Tech RBAC)</div>`
+                          : `<div class="text-[13px] text-[#1F1F1F]">
+                               Approved: <strong>${escHtml(fmtMoney(a.approvedTotalCents))}</strong> (${escHtml(a.approvedHours)} hrs @ ${escHtml(fmtMoney(a.laborRateCents))}/hr)
+                             </div>`
+                        }
                         <div class="text-[12px] text-[#61666B] bg-[#F8F8F8] p-3 rounded-[6px] leading-relaxed">
-                          ${escHtml(a.supplementNote)}
+                          ${escHtml(redactForTech(a.supplementNote))}
                         </div>
                       </div>
                     `).join('')
@@ -2256,63 +2434,63 @@
 
           <div class="pl-4 pt-1 flex flex-wrap items-center gap-4 text-[12px]">
             ${isCall && !isTech() ? `
-              <button onclick="toggleExpandEvent('${e.id}')" class="inline-flex items-center gap-1.5 text-[#18442C] font-semibold hover:underline cursor-pointer">
-                <span>${isExpanded ? '▾ Hide Audio & Transcript' : `▸ Listen & Transcript (${escHtml(e.duration)})`}</span>
+              <button onclick="toggleExpandEvent('${escJsArg(e.id)}')" class="inline-flex items-center gap-1.5 text-[#18442C] font-semibold hover:underline cursor-pointer">
+                <span>${isExpanded ? '&#9662; Hide Audio &amp; Transcript' : `&#9656; Listen &amp; Transcript (${escHtml(e.duration)})`}</span>
               </button>
             ` : ''}
 
             ${e.channel === 'shopmonkey_sms' && !isTech() ? `
-              <button onclick="openSmsModal('${cust.id}')" class="text-[#18442C] font-semibold hover:underline cursor-pointer">
+              <button onclick="openSmsModal('${escJsArg(cust ? cust.id : '')}')" class="text-[#18442C] font-semibold hover:underline cursor-pointer">
                 Draft Shopmonkey SMS Reply &nearr;
               </button>
             ` : ''}
 
             ${e.channel === 'direct_email' && replyTargetEmail && !isTech() ? `
-              <button onclick="openEmailModal('${cust ? cust.id : ''}', '${escHtml(replyTargetEmail)}', 'Re: ${escHtml(e.subject || 'ISSIMI Service')}', '', '${e.subletId || ''}')" class="text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
+              <button onclick="openEmailModal('${escJsArg(cust ? cust.id : '')}', '${escJsArg(replyTargetEmail)}', 'Re: ${escJsArg(e.subject || 'ISSIMI Service')}', '', '${escJsArg(e.subletId || '')}')" class="text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
                 Reply to ${escHtml(replyTargetEmail)}
               </button>
             ` : ''}
 
             ${e.needsFollowup ? `
               <span class="inline-flex items-center gap-2 text-[#A98000] font-medium">
-                <span>Follow-up: ${escHtml(e.followupReason)}</span>
-                <button onclick="resolveFollowup('${e.id}')" class="underline text-[#1F1F1F] hover:text-[#006503] cursor-pointer">Mark done</button>
+                <span>Follow-up: ${escHtml(redactForTech(e.followupReason))}</span>
+                ${!isTech() ? `<button onclick="resolveFollowup('${escJsArg(e.id)}')" class="underline text-[#1F1F1F] hover:text-[#006503] cursor-pointer">Mark done</button>` : ''}
               </span>
             ` : ''}
           </div>
 
-          ${isCall && isExpanded ? `
+          ${isCall && isExpanded && !isTech() ? `
             <div class="ml-4 mt-3 p-4 rounded-[8px] bg-[#F8F8F8] space-y-3.5 text-[13px]">
               <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E6E6E6]">
                 <div class="flex flex-wrap items-center gap-2">
-                  <button onclick="showToast('Streaming HTTP 206 Range 48kbps VoIP Opus (${prefs.speed}, ${prefs.ch}).')" class="px-3.5 py-1 rounded-full bg-[#006503] text-white text-[12px] font-medium cursor-pointer">
+                  <button onclick="showToast('Streaming HTTP 206 Range 48kbps VoIP Opus (${escJsArg(prefs.speed)}, ${escJsArg(prefs.ch)}).')" class="px-3.5 py-1 rounded-full bg-[#006503] text-white text-[12px] font-medium cursor-pointer">
                     &#9654; Play 48kbps Opus (${escHtml(e.duration)})
                   </button>
-                  <button onclick="cycleAudioSpeed('${e.id}')" class="px-2 py-0.5 rounded border border-[#DFDFDF] bg-white text-[11.5px] font-mono cursor-pointer">${prefs.speed}</button>
-                  <button onclick="cycleAudioChannel('${e.id}')" class="px-2.5 py-0.5 rounded border border-[#DFDFDF] bg-white text-[11.5px] cursor-pointer">${prefs.ch === 'stereo' ? 'Both Ch' : prefs.ch === 'external' ? 'Caller Ch0' : 'ISSIMI Ch1'}</button>
-                  <span class="text-[12px] text-[#61666B]">${e.legalHold ? 'Pinned (Legal Hold)' : (e.audioDaysLeft ? `Retained ${e.audioDaysLeft}d` : 'Unrecorded')}</span>
+                  <button onclick="cycleAudioSpeed('${escJsArg(e.id)}')" class="px-2 py-0.5 rounded border border-[#DFDFDF] bg-white text-[11.5px] font-mono cursor-pointer">${escHtml(prefs.speed)}</button>
+                  <button onclick="cycleAudioChannel('${escJsArg(e.id)}')" class="px-2.5 py-0.5 rounded border border-[#DFDFDF] bg-white text-[11.5px] cursor-pointer">${prefs.ch === 'stereo' ? 'Both Ch' : prefs.ch === 'external' ? 'Caller Ch0' : 'ISSIMI Ch1'}</button>
+                  <span class="text-[12px] text-[#61666B]">${e.legalHold ? 'Pinned (Legal Hold)' : (e.audioDaysLeft ? `Retained ${escHtml(e.audioDaysLeft)}d` : 'Unrecorded')}</span>
                 </div>
                 ${e.audioDaysLeft ? `
-                  <button onclick="toggleLegalHold('${e.id}')" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
-                    ${e.legalHold ? 'Release Hold' : 'Keep Audio >90d'}
+                  <button onclick="toggleLegalHold('${escJsArg(e.id)}')" class="text-[12px] text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
+                    ${e.legalHold ? 'Release Hold' : 'Keep Audio &gt;90d'}
                   </button>
                 ` : ''}
               </div>
 
               ${e.bullets ? `
                 <ul class="space-y-1 text-[13px] text-[#33363A] list-disc pl-4">
-                  ${e.bullets.map(b => `<li>${escHtml(b)}</li>`).join('')}
+                  ${e.bullets.map(b => `<li>${escHtml(redactForTech(b))}</li>`).join('')}
                 </ul>
               ` : ''}
 
               ${e.utterances && e.utterances.length > 0 ? `
                 <div class="space-y-2 pt-2 border-t border-[#E6E6E6]">
                   ${e.utterances.filter(u => prefs.ch === 'stereo' || prefs.ch === u.speaker).map(u => `
-                    <div onclick="showToast('HTTP 206 byte-range seek -> ${u.ts}')" class="grid grid-cols-12 gap-2 text-[12.5px] leading-relaxed hover:bg-white/80 rounded px-1.5 py-0.5 cursor-pointer">
+                    <div onclick="showToast('HTTP 206 byte-range seek -> ${escJsArg(u.ts)}')" class="grid grid-cols-12 gap-2 text-[12.5px] leading-relaxed hover:bg-white/80 rounded px-1.5 py-0.5 cursor-pointer">
                       <div class="col-span-3 sm:col-span-2 font-medium ${u.speaker === 'internal' ? 'text-[#006503]' : 'text-[#1F1F1F]'}">
                         ${u.speaker === 'internal' ? 'ISSIMI' : 'Caller'} <span class="text-[#9A9FA5] font-mono font-normal underline">${escHtml(u.ts)}</span>
                       </div>
-                      <div class="col-span-9 sm:col-span-10 text-[#33363A]">${escHtml(u.text)}</div>
+                      <div class="col-span-9 sm:col-span-10 text-[#33363A]">${escHtml(redactForTech(u.text))}</div>
                     </div>
                   `).join('')}
                 </div>
@@ -2331,7 +2509,49 @@
       render();
     }
 
+    function regenerateBriefing(custId) {
+      if (isTech()) {
+        showToast('RBAC (403): Internal executive briefings are restricted to Service Writers, Managers, and Admins.');
+        return;
+      }
+      if (isOfflineLan()) {
+        showToast('Offline LAN (:8443) — serving cached briefing; Gemini 4 Neon resumes when WAN recovers.');
+        return;
+      }
+      showToast('Regenerated internal briefing via gemini-4-neon (store=false ZDR, briefing_input_version bumped).');
+    }
+
+    function toggleDeepAudit(custId) {
+      if (isTech()) {
+        showToast('RBAC (403): Deep Case Audits are restricted to Shop Managers & Admins.');
+        return;
+      }
+      if (state.deepAuditOpen[custId]) {
+        state.deepAuditOpen[custId] = false;
+        render();
+        return;
+      }
+      if (!state.deepAuditCached[custId]) {
+        if (isOfflineLan()) {
+          showToast('Offline LAN (:8443) — Gemini 4 Carbon Deep Case Audit requires WAN connectivity.');
+          return;
+        }
+        if (!isManagerOrAdmin()) {
+          showToast('RBAC (403): Invoking a new Gemini 4 Carbon Deep Case Audit requires Shop Manager or Admin (cycle Role pill to Manager).');
+          return;
+        }
+        state.deepAuditCached[custId] = true;
+        showToast('Executed Deep Case Audit via gemini-4-carbon (store=false ZDR, CIPA consent verified).');
+      }
+      state.deepAuditOpen[custId] = true;
+      render();
+    }
+
     function toggleExpandEvent(eventId) {
+      if (isTech()) {
+        showToast('RBAC (403): Call audio & transcripts are restricted to Service Writers, Managers, and Admins.');
+        return;
+      }
       state.expandedEventIds[eventId] = !state.expandedEventIds[eventId];
       render();
     }
@@ -2343,13 +2563,21 @@
       }
       const ev = state.events.find(e => e.id === eventId);
       if (ev) {
+        if (ev.legalHold && !isManagerOrAdmin()) {
+          showToast('RBAC (403): Releasing an active CIPA legal_hold requires Shop Manager or Admin (cycle Role pill to Manager).');
+          return;
+        }
         ev.legalHold = !ev.legalHold;
-        showToast(ev.legalHold ? 'Recording pinned past 90-day retention window.' : 'Standard 90-day audio retention restored.');
+        showToast(ev.legalHold ? 'Recording pinned past 90-day retention window.' : 'Legal hold released by Manager — standard 90-day audio retention restored.');
         render();
       }
     }
 
     function cycleQuoteStatus(quoteId) {
+      if (isTech()) {
+        showToast('RBAC (403): Part quote procurement mutations require Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       const order = ['quoted', 'selected', 'ordered', 'declined'];
       const q = state.vendorQuotes.find(x => x.id === quoteId);
       if (q) {
@@ -2359,6 +2587,10 @@
     }
 
     function resolveFollowup(eventId) {
+      if (isTech()) {
+        showToast('RBAC (403): Resolving front-counter follow-ups requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       const ev = state.events.find(e => e.id === eventId);
       if (ev) {
         ev.needsFollowup = false;
@@ -2414,6 +2646,10 @@
     }
 
     function attachSuggestedRo(eventId) {
+      if (isTech()) {
+        showToast('RBAC (403): Confirming RO links requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       const ev = state.events.find(e => e.id === eventId);
       if (ev) {
         ev.roId = 'ro_1039';
@@ -2428,6 +2664,10 @@
     }
 
     function fileAsGeneralVendorCall(eventId) {
+      if (isTech()) {
+        showToast('RBAC (403): Reviewing vendor calls requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       const ev = state.events.find(e => e.id === eventId);
       if (ev) {
         ev.generalDismissed = true;
@@ -2437,6 +2677,14 @@
     }
 
     function simulateShopmonkeyUpgrade(customerId) {
+      if (isTech()) {
+        showToast('RBAC (403): Shopmonkey customer matching requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
+      if (isOfflineLan()) {
+        showToast('Offline LAN (:8443) — Shopmonkey CDC sync resumes automatically when Comcast WAN recovers.');
+        return;
+      }
       const c = state.customers.find(x => x.id === customerId);
       if (c) {
         c.status = 'active';
@@ -2445,6 +2693,7 @@
         c.vehicles[0].vin = 'ZFF79ALA4G0218904';
         c.ros.push({
           id: 'ro_1051',
+          vehicleId: c.vehicles[0].id,
           number: '1051',
           ymm: '2016 Ferrari 488 GTB',
           status: 'Scheduled Drop-Off',
@@ -2460,6 +2709,10 @@
     function dialHandset(name, phone, tag) {
       if (isTech()) {
         showToast('RBAC (403): PSTN call origination is restricted to counter Service Writers & Managers.');
+        return;
+      }
+      if (isOfflineLan()) {
+        showToast(`WAN Offline (:8443) — dial ${phone} from shop mobile (Twilio Press-1 failover active).`);
         return;
       }
       showToast(`Ringing ${state.currentUser.sip} handset ("Dial: ${name}") -> Bridging ${phone}${tag ? ' [' + tag + ']' : ''}`);
@@ -2490,6 +2743,11 @@
     }
 
     function setSubletStageExplicit(subletId, newStage) {
+      if (isTech()) {
+        showToast('RBAC (403): Sublet stage updates require Service Writer, Shop Manager, or Admin.');
+        render();
+        return;
+      }
       const s = state.subletJobs.find(x => x.id === subletId);
       if (!s || !newStage) return;
       s.stage = newStage;
@@ -2501,7 +2759,27 @@
       render();
     }
 
+    function updateSubletCost(subletId, field, rawDollars) {
+      if (isTech()) {
+        showToast('RBAC (403): Sublet wholesale cost fields are restricted to Service Writers, Managers, and Admins.');
+        return;
+      }
+      const s = state.subletJobs.find(x => x.id === subletId);
+      if (!s) return;
+      const trimmed = String(rawDollars == null ? '' : rawDollars).trim();
+      const cents = trimmed === '' ? null : Math.max(0, Math.round(Number(trimmed) * 100));
+      if (cents !== null && Number.isNaN(cents)) return;
+      s[field] = cents;
+      s.costCents = s.finalCostCents != null ? s.finalCostCents : s.quotedCostCents;
+      showToast(`Saved ${field === 'finalCostCents' ? 'Final' : 'Quoted'} sublet wholesale cost (${cents != null ? fmtMoney(cents) : 'cleared'}).`);
+      render();
+    }
+
     function applySubletProposal(propId) {
+      if (isTech()) {
+        showToast('RBAC (403): Confirming staged sublet proposals requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       const idx = state.subletProposals.findIndex(p => p.id === propId);
       if (idx < 0) return;
       const p = state.subletProposals[idx];
@@ -2510,9 +2788,12 @@
         s.stage = p.proposedStage;
         s.etaLabel = p.proposedEta;
         if (p.proposedLogistics) s.logistics = p.proposedLogistics;
-        if (p.proposedCostCents) s.costCents = p.proposedCostCents;
+        if (p.proposedCostCents) {
+          s.finalCostCents = p.proposedCostCents;
+          s.costCents = p.proposedCostCents;
+        }
         s.isAttention = false;
-        s.autoProvenance = `Proposal confirmed by ${state.currentUser.label.split(' · ')[0]} · Just now`;
+        s.autoProvenance = `AI-extracted · Confirmed by ${state.currentUser.label.split(' · ')[0]} · Just now`;
       }
       state.subletProposals.splice(idx, 1);
       showToast(`Applied staged sublet proposal -> ${p.proposedStage}`);
@@ -2520,6 +2801,10 @@
     }
 
     function switchSubletProposalTarget(propId, newSubletId) {
+      if (isTech()) {
+        showToast('RBAC (403): Re-targeting staged sublet proposals requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       const p = state.subletProposals.find(x => x.id === propId);
       if (p) {
         p.subletId = newSubletId;
@@ -2529,6 +2814,10 @@
     }
 
     function dismissSubletProposal(propId) {
+      if (isTech()) {
+        showToast('RBAC (403): Dismissing staged sublet proposals requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       state.subletProposals = state.subletProposals.filter(p => p.id !== propId);
       showToast('Staged sublet proposal dismissed (sublet state untouched).');
       render();
@@ -2622,21 +2911,28 @@
     }
 
     function openSubletModal(defaultMode) {
+      if (isTech()) {
+        showToast('RBAC (403): Creating sublet procurement records requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
+      clearDirtyEscapeWarning();
       state.subletModalMode = defaultMode || 'offsite_part';
       const roSel = document.getElementById('subletRoSelect');
       roSel.innerHTML = state.customers.map(c => {
         const ro = c.ros.find(r => r.isOpen);
-        return `<option value="${c.id}">${ro ? 'RO #' + ro.number + ' · ' : 'Pre-RO · '}${c.primaryVehicle} (${c.name})</option>`;
+        return `<option value="${escHtml(c.id)}">${ro ? 'RO #' + escHtml(ro.number) + ' · ' : 'Pre-RO · '}${escHtml(c.primaryVehicle)} (${escHtml(c.name)})</option>`;
       }).join('');
-      document.getElementById('subletOrgDatalist').innerHTML = state.organizations.map(o => `<option value="${o.name}"></option>`).join('');
+      document.getElementById('subletOrgDatalist').innerHTML = state.organizations.map(o => `<option value="${escHtml(o.name)}"></option>`).join('');
       document.getElementById('subletVendorInput').value = '';
       document.getElementById('subletTitleInput').value = '';
       document.getElementById('subletEtaInput').value = '';
       document.getElementById('subletCostInput').value = '';
       document.getElementById('subletLogisticsInput').value = '';
       document.getElementById('subletNotesInput').value = '';
+      document.getElementById('subletCostFieldWrap')?.classList.toggle('hidden', isTech());
       setSubletModalMode(state.subletModalMode);
       document.getElementById('subletModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('subletVendorInput')?.focus(), 30);
     }
 
     function setSubletModalMode(mode) {
@@ -2664,11 +2960,35 @@
       }
     }
 
-    function closeSubletModal() {
+    function isSubletModalDirty() {
+      const el = document.getElementById('subletModal');
+      if (!el || el.classList.contains('hidden')) return false;
+      return Boolean(
+        document.getElementById('subletVendorInput')?.value.trim() ||
+        document.getElementById('subletTitleInput')?.value.trim() ||
+        document.getElementById('subletEtaInput')?.value.trim() ||
+        document.getElementById('subletCostInput')?.value.trim() ||
+        document.getElementById('subletLogisticsInput')?.value.trim() ||
+        document.getElementById('subletNotesInput')?.value.trim()
+      );
+    }
+
+    function closeSubletModal(force) {
+      if (!force && isSubletModalDirty()) {
+        state.escapePendingTarget = 'subletModal';
+        document.getElementById('subletDirtyBanner')?.classList.remove('hidden');
+        return false;
+      }
+      clearDirtyEscapeWarning();
       document.getElementById('subletModal').classList.add('hidden');
+      return true;
     }
 
     function submitNewSublet() {
+      if (isTech()) {
+        showToast('RBAC (403): Creating sublet procurement records requires Service Writer, Shop Manager, or Admin.');
+        return;
+      }
       const custId = document.getElementById('subletRoSelect').value;
       const cust = state.customers.find(c => c.id === custId) || state.customers[0];
       const openRo = cust.ros.find(r => r.isOpen);
@@ -2693,18 +3013,20 @@
         vendorName: vendor,
         contact: matchedOrg ? matchedOrg.contact : 'Service Desk',
         phone: matchedOrg ? matchedOrg.phone : '(650) 555-0100',
-        email: matchedOrg ? `service@${matchedOrg.domain}` : 'vendor@partner.com',
+        email: matchedOrg && matchedOrg.domain ? `service@${matchedOrg.domain}` : 'vendor@partner.com',
         stage: state.subletModalMode === 'offsite_part' ? 'At Vendor' : 'Scheduled On-Site',
-        autoProvenance: 'Watching calls, service@ emails & vendor texts for updates',
+        autoProvenance: 'Watching calls, service@ emails & vendor texts for staged proposals',
         isAttention: false,
         etaLabel: eta,
         logistics: logist,
+        quotedCostCents: cost || null,
+        finalCostCents: null,
         costCents: cost || null,
         notes: notes
       });
 
       state.expandedSubletIds[newId] = true;
-      closeSubletModal();
+      closeSubletModal(true);
       state.activeView = 'board';
       state.boardTab = 'sublets';
       showToast('Sublet added to Shop Board tracker.');
@@ -2762,7 +3084,7 @@
               </button>
             </div>
 
-            ${state.boardTab === 'sublets' ? `
+            ${state.boardTab === 'sublets' && !isTech() ? `
               <button onclick="openSubletModal('offsite_part')" class="px-4 py-2 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12.5px] font-medium cursor-pointer">
                 + Track Sublet / Specialist
               </button>
@@ -2784,7 +3106,7 @@
                     <th class="py-3.5 px-4">Workshop Stage</th>
                     <th class="py-3.5 px-4">Active Sublets</th>
                     <th class="py-3.5 px-4">Client Contact Health</th>
-                    <th class="py-3.5 px-6 text-right">Estimate</th>
+                    ${!isTech() ? `<th class="py-3.5 px-6 text-right">Estimate</th>` : ''}
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#EDEDED] text-[13.5px]">
@@ -2793,32 +3115,34 @@
                     const carSublets = state.subletJobs.filter(s => s.customerId === c.id);
                     const dot = c.silenceState === 'overdue' ? 'bg-[#B91C1C]' : c.silenceState === 'attention' ? 'bg-[#A98000]' : 'bg-[#006503]';
                     return `
-                      <tr onclick="openCustomerInWorkspace('${c.id}', 'all')" class="hover:bg-[#FAFAFA] transition cursor-pointer">
-                        <td class="py-4 px-6 font-semibold text-[#1F1F1F]">${c.name}</td>
+                      <tr onclick="openCustomerInWorkspace('${escJsArg(c.id)}', 'all')" class="hover:bg-[#FAFAFA] transition cursor-pointer">
+                        <td class="py-4 px-6 font-semibold text-[#1F1F1F]">${escHtml(c.name)}</td>
                         <td class="py-4 px-4">
-                          <div class="text-[#1F1F1F]">${c.primaryVehicle}</div>
-                          <div class="text-[12px] text-[#61666B]">${openRo ? `RO #${openRo.number}` : 'Pre-RO Lead'}</div>
+                          <div class="text-[#1F1F1F]">${escHtml(c.primaryVehicle)}</div>
+                          <div class="text-[12px] text-[#61666B]">${openRo ? `RO #${escHtml(openRo.number)}` : 'Pre-RO Lead'}</div>
                         </td>
-                        <td class="py-4 px-4 text-[#61666B]">${openRo ? openRo.status : 'Awaiting Quote'}</td>
+                        <td class="py-4 px-4 text-[#61666B]">${openRo ? escHtml(openRo.status) : 'Awaiting Quote'}</td>
                         <td class="py-4 px-4">
                           ${carSublets.length === 0
-                            ? `<span class="text-[12px] text-[#9A9FA5]">—</span>`
-                            : `<button onclick="event.stopPropagation(); openSubletInBoard('${carSublets[0].id}')" class="px-2.5 py-1 rounded-full border ${carSublets.some(s => s.isAttention) ? 'border-[#A98000] text-[#A98000]' : 'border-[#DFDFDF] text-[#1F1F1F]'} hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">
-                                 ${carSublets.length} Sublet${carSublets.length > 1 ? 's' : ''} · ${carSublets[0].stage}
+                            ? `<span class="text-[12px] text-[#9A9FA5]">&mdash;</span>`
+                            : `<button onclick="event.stopPropagation(); openSubletInBoard('${escJsArg(carSublets[0].id)}')" class="px-2.5 py-1 rounded-full border ${carSublets.some(s => s.isAttention) ? 'border-[#A98000] text-[#A98000]' : 'border-[#DFDFDF] text-[#1F1F1F]'} hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">
+                                 ${escHtml(carSublets.length)} Sublet${carSublets.length > 1 ? 's' : ''} · ${escHtml(carSublets[0].stage)}
                                </button>`
                           }
                         </td>
                         <td class="py-4 px-4">
                           <span class="inline-flex items-center gap-2 text-[13px]">
                             <span class="w-2 h-2 rounded-full ${dot}"></span>
-                            <span>${c.silenceLabel}</span>
+                            <span>${escHtml(c.silenceLabel)}</span>
                           </span>
                         </td>
-                        <td class="py-4 px-6 text-right">
-                          ${openRo && !isTech()
-                            ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(openRo.estCents)}</span>`
-                            : `<span class="text-[#9A9FA5] text-[12px]">—</span>`}
-                        </td>
+                        ${!isTech() ? `
+                          <td class="py-4 px-6 text-right">
+                            ${openRo
+                              ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${escHtml(fmtMoney(openRo.estCents))}</span>`
+                              : `<span class="text-[#9A9FA5] text-[12px]">&mdash;</span>`}
+                          </td>
+                        ` : ''}
                       </tr>
                     `;
                   }).join('')}
@@ -2850,15 +3174,17 @@
                 { id: 'onsite_specialist', label: `On-Site Specialists (${onsiteCount})` },
                 { id: 'attention', label: `Overdue / Needs Action (${attentionCount})` }
               ].map(f => `
-                <button onclick="state.subletFilter='${f.id}'; render()" class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer ${state.subletFilter === f.id ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${f.label}</button>
+                <button onclick="state.subletFilter='${escJsArg(f.id)}'; render()" class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition cursor-pointer ${state.subletFilter === f.id ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${escHtml(f.label)}</button>
               `).join('')}
             </div>
-            <div class="flex items-center gap-3">
-              <span class="text-[12px] text-[#61666B] hidden sm:inline">Local 7B stages 1-click proposals from vendor calls &amp; service@ emails</span>
-              <button onclick="simulateAutoSubletEvent()" class="px-3.5 py-1.5 rounded-full border border-[#18442C] text-[#18442C] hover:bg-[#18442C] hover:text-white transition text-[12px] font-semibold cursor-pointer">
-                Sim Incoming Vendor Email / Call
-              </button>
-            </div>
+            ${!isTech() ? `
+              <div class="flex items-center gap-3">
+                <span class="text-[12px] text-[#61666B] hidden sm:inline">AI stages 1-click proposals from vendor calls &amp; service@ emails</span>
+                <button onclick="simulateAutoSubletEvent()" class="px-3.5 py-1.5 rounded-full border border-[#18442C] text-[#18442C] hover:bg-[#18442C] hover:text-white transition text-[12px] font-semibold cursor-pointer">
+                  Sim Incoming Vendor Email / Call
+                </button>
+              </div>
+            ` : ''}
           </div>
 
           <!-- Sublets Gallery Sheet -->
@@ -2869,26 +3195,27 @@
                   const isOpen = !!state.expandedSubletIds[s.id];
                   const cust = state.customers.find(c => c.id === s.customerId);
                   const linkedComms = state.events.filter(e => e.subletId === s.id);
+                  const effectiveCostCents = s.finalCostCents != null ? s.finalCostCents : s.quotedCostCents;
                   return `
                     <div class="transition-colors ${isOpen ? 'bg-[#FAFAFA]/60' : 'hover:bg-[#FAFAFA]'}">
                       <!-- Summary Row -->
-                      <div onclick="toggleExpandSublet('${s.id}')" class="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer">
+                      <div onclick="toggleExpandSublet('${escJsArg(s.id)}')" class="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer">
                         <div class="space-y-1.5 max-w-2xl">
                           <div class="flex flex-wrap items-center gap-2 text-[12px]">
                             <span class="px-2 py-0.5 rounded bg-[#F2F2F2] text-[#1F1F1F] font-medium">
                               ${s.mode === 'offsite_part' ? 'Part Sent Out' : 'On-Site Specialist'}
                             </span>
-                            <span class="font-semibold text-[#18442C]">${s.vendorName}</span>
-                            <span class="text-[#61666B]">· ${s.contact}</span>
+                            <span class="font-semibold text-[#18442C]">${escHtml(s.vendorName)}</span>
+                            <span class="text-[#61666B]">· ${escHtml(s.contact)}</span>
                             <span class="text-[#9A9FA5]">·</span>
-                            <button onclick="event.stopPropagation(); ${cust ? `openCustomerInWorkspace('${cust.id}', 'vendor')` : ''}" class="text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
-                              ${s.vehicleYmm}${s.roNumber ? ` (RO #${s.roNumber})` : ' (Pre-RO)'}
+                            <button onclick="event.stopPropagation(); ${cust ? `openCustomerInWorkspace('${escJsArg(cust.id)}', 'vendor')` : ''}" class="text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
+                              ${escHtml(s.vehicleYmm)}${s.roNumber ? ` (RO #${escHtml(s.roNumber)})` : ' (Pre-RO)'}
                             </button>
                           </div>
 
-                          <div class="text-[15.5px] font-semibold text-[#1F1F1F]">${s.title}</div>
-                          <div class="text-[12.5px] text-[#61666B]">${s.logistics}</div>
-                          <div class="text-[11.5px] text-[#006503] font-medium pt-0.5">${s.autoProvenance || 'Auto-synced from vendor comms'}</div>
+                          <div class="text-[15.5px] font-semibold text-[#1F1F1F]">${escHtml(s.title)}</div>
+                          <div class="text-[12.5px] text-[#61666B]">${escHtml(s.logistics)}</div>
+                          <div class="text-[11.5px] text-[#006503] font-medium pt-0.5">${escHtml(s.autoProvenance || 'AI-extracted · Confirmed from vendor comms')}</div>
                         </div>
 
                         <!-- Right Status, ETA, Cost & Thread Count -->
@@ -2896,18 +3223,21 @@
                           <div class="text-left lg:text-right mr-1">
                             <div class="inline-flex items-center gap-1.5 text-[13px] font-medium ${s.isAttention ? 'text-[#A98000]' : 'text-[#1F1F1F]'}">
                               ${s.isAttention ? `<span class="w-2 h-2 rounded-full bg-[#A98000]"></span>` : ''}
-                              <span>${s.etaLabel}</span>
+                              <span>${escHtml(s.etaLabel)}</span>
                             </div>
-                            <div class="text-[12px] text-[#61666B]">${linkedComms.length} consolidated comm${linkedComms.length === 1 ? '' : 's'} ${isOpen ? '▾' : '▸'}</div>
+                            <div class="text-[12px] text-[#61666B]">${escHtml(linkedComms.length)} consolidated comm${linkedComms.length === 1 ? '' : 's'} ${isOpen ? '&#9662;' : '&#9656;'}</div>
                           </div>
 
                           <div onclick="event.stopPropagation()">
-                            <select onchange="setSubletStageExplicit('${s.id}', this.value)" class="px-3 py-1 rounded-full text-[12px] font-semibold border transition cursor-pointer outline-none ${s.isAttention ? 'border-[#A98000] text-[#A98000] bg-white' : 'border-[#18442C] text-[#18442C] bg-[#F2F7F4]'}">
-                              ${getStagesForSubletMode(s.mode).map(st => `<option value="${escHtml(st)}" ${st === s.stage ? 'selected' : ''}>${escHtml(st)}</option>`).join('')}
-                            </select>
+                            ${isTech()
+                              ? `<span class="inline-block px-3 py-1 rounded-full text-[12px] font-semibold border ${s.isAttention ? 'border-[#A98000] text-[#A98000] bg-white' : 'border-[#18442C] text-[#18442C] bg-[#F2F7F4]'}">${escHtml(s.stage)}</span>`
+                              : `<select onchange="setSubletStageExplicit('${escJsArg(s.id)}', this.value)" class="px-3 py-1 rounded-full text-[12px] font-semibold border transition cursor-pointer outline-none ${s.isAttention ? 'border-[#A98000] text-[#A98000] bg-white' : 'border-[#18442C] text-[#18442C] bg-[#F2F7F4]'}">
+                                  ${getStagesForSubletMode(s.mode).map(st => `<option value="${escHtml(st)}" ${st === s.stage ? 'selected' : ''}>${escHtml(st)}</option>`).join('')}
+                                </select>`
+                            }
                           </div>
 
-                          ${s.costCents && !isTech() ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]">${fmtMoney(s.costCents)}</span>` : ''}
+                          ${effectiveCostCents && !isTech() ? `<span class="bg-[#18442C] text-white text-[12px] font-light px-2.5 py-1 rounded-[6px]" title="${s.finalCostCents != null ? 'Final Wholesale Cost' : 'Quoted Wholesale Cost'}">${escHtml(fmtMoney(effectiveCostCents))}${s.finalCostCents != null ? ' final' : ' est'}</span>` : ''}
                         </div>
                       </div>
 
@@ -2917,21 +3247,24 @@
                             <span class="font-semibold text-[#18442C]">Staged AI Sublet Proposal · ${escHtml(sp.sourceLabel)}</span>
                             <span class="px-2 py-0.5 rounded bg-white border border-[#DFDFDF] text-[11px] font-mono text-[#61666B]">${escHtml(sp.checksumBadge)}</span>
                           </div>
-                          <div class="text-[13px] text-[#33363A] italic bg-white p-2.5 rounded border border-[#EDEDED]">&ldquo;${escHtml(sp.verbatim)}&rdquo;</div>
+                          <div class="text-[13px] text-[#33363A] italic bg-white p-2.5 rounded border border-[#EDEDED]">&ldquo;${escHtml(redactForTech(sp.verbatim))}&rdquo;</div>
                           <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-[12.5px] text-[#1F1F1F]">Proposed: <strong class="text-[#006503]">${escHtml(sp.proposedStage)}</strong> · ETA: <strong>${escHtml(sp.proposedEta)}</strong></span>
-                            <div class="flex flex-wrap items-center gap-2">
-                              ${sp.candidateSubletIds && sp.candidateSubletIds.length > 1 ? `
-                                <select onchange="switchSubletProposalTarget('${sp.id}', this.value)" class="px-2.5 py-1 rounded border border-[#DFDFDF] bg-white text-[11.5px] cursor-pointer">
-                                  ${sp.candidateSubletIds.map(cid => {
-                                    const cs = state.subletJobs.find(x => x.id === cid);
-                                    return `<option value="${cid}" ${cid === sp.subletId ? 'selected' : ''}>Switch Target: ${escHtml(cs ? cs.title.slice(0, 28) + '...' : cid)}</option>`;
-                                  }).join('')}
-                                </select>
-                              ` : ''}
-                              <button onclick="dismissSubletProposal('${sp.id}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] cursor-pointer">Dismiss</button>
-                              <button onclick="applySubletProposal('${sp.id}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Apply: ${escHtml(sp.proposedStage)} &check;</button>
-                            </div>
+                            ${isTech()
+                              ? `<span class="text-[11.5px] text-[#61666B]">Read-only (Writer / Manager confirms sublet proposals)</span>`
+                              : `<div class="flex flex-wrap items-center gap-2">
+                                  ${sp.candidateSubletIds && sp.candidateSubletIds.length > 1 ? `
+                                    <select onchange="switchSubletProposalTarget('${escJsArg(sp.id)}', this.value)" class="px-2.5 py-1 rounded border border-[#DFDFDF] bg-white text-[11.5px] cursor-pointer">
+                                      ${sp.candidateSubletIds.map(cid => {
+                                        const cs = state.subletJobs.find(x => x.id === cid);
+                                        return `<option value="${escHtml(cid)}" ${cid === sp.subletId ? 'selected' : ''}>Switch Car: ${escHtml(cs ? cs.vehicleYmm + ' · ' + cs.title.slice(0, 22) + '...' : cid)}</option>`;
+                                      }).join('')}
+                                    </select>
+                                  ` : ''}
+                                  <button onclick="dismissSubletProposal('${escJsArg(sp.id)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] cursor-pointer">Dismiss</button>
+                                  <button onclick="applySubletProposal('${escJsArg(sp.id)}')" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">Apply: ${escHtml(sp.proposedStage)} &check;</button>
+                                </div>`
+                            }
                           </div>
                         </div>
                       `).join('')}
@@ -2941,29 +3274,37 @@
                         <div class="px-5 sm:px-6 pb-6 pt-2 border-t border-[#EDEDED] space-y-4">
                           <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
                             <div class="text-[12.5px] text-[#33363A]">
-                              ${s.notes ? `<span class="text-[#61666B]">Scope Note:</span> ${s.notes}` : ''}
+                              ${s.notes ? `<span class="text-[#61666B]">Scope Note:</span> ${escHtml(redactForTech(s.notes))}` : ''}
                             </div>
                             ${!isTech() ? `
                             <div class="flex flex-wrap items-center gap-2">
-                              <button onclick="dialHandset('${s.vendorName} (${s.contact})', '${s.phone}', 'Sublet: ${s.title}')" class="px-3.5 py-1.5 rounded-full border border-[#1F1F1F] text-[12px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer">
-                                Call ${s.contact.split(' ')[0]} · ${s.phone}
+                              <label class="inline-flex items-center gap-1.5 text-[11.5px] text-[#61666B] bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1">
+                                <span>Quoted $</span>
+                                <input type="number" value="${s.quotedCostCents != null ? escHtml(Math.round(s.quotedCostCents / 100)) : ''}" placeholder="—" onchange="updateSubletCost('${escJsArg(s.id)}', 'quotedCostCents', this.value)" class="w-16 bg-transparent text-[#1F1F1F] font-mono text-[12px] outline-none" />
+                              </label>
+                              <label class="inline-flex items-center gap-1.5 text-[11.5px] text-[#61666B] bg-white border border-[#DFDFDF] rounded-[6px] px-2.5 py-1">
+                                <span>Final $</span>
+                                <input type="number" value="${s.finalCostCents != null ? escHtml(Math.round(s.finalCostCents / 100)) : ''}" placeholder="—" onchange="updateSubletCost('${escJsArg(s.id)}', 'finalCostCents', this.value)" class="w-16 bg-transparent text-[#1F1F1F] font-mono text-[12px] outline-none" />
+                              </label>
+                              <button onclick="dialHandset('${escJsArg(s.vendorName + ' (' + s.contact + ')')}', '${escJsArg(s.phone)}', 'Sublet: ${escJsArg(s.title)}')" class="px-3.5 py-1.5 rounded-full border ${isOfflineLan() ? 'border-[#DFDFDF] text-[#9A9FA5]' : 'border-[#1F1F1F] text-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white'} text-[12px] font-semibold transition cursor-pointer">
+                                Call ${escHtml(s.contact.split(' ')[0])} · ${escHtml(s.phone)}
                               </button>
-                              <button onclick="openEmailModal('${s.customerId || 'cust_chris'}', '${s.email}', 'ISSIMI Sublet — ${s.vehicleYmm} (${s.title})', '', '${s.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                              <button onclick="openEmailModal('${escJsArg(s.customerId || '')}', '${escJsArg(s.email)}', 'ISSIMI Sublet — ${escJsArg(s.vehicleYmm)} (${escJsArg(s.title)})', '', '${escJsArg(s.id)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
                                 Email via service@issimi.com
                               </button>
                               ${cust ? `
-                                <button onclick="openSmsModal('${cust.id}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                                <button onclick="openSmsModal('${escJsArg(cust.id)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
                                   Draft Client SMS Update
                                 </button>
                               ` : ''}
                             </div>
-                            ` : `<span class="text-[12px] text-[#61666B]">Bay Tech View · Log internal bay/prep notes below</span>`}
+                            ` : `<span class="text-[12px] text-[#61666B]">Bay Tech View · Wholesale costs hidden · Log internal bay/prep notes below</span>`}
                           </div>
 
                           <!-- Consolidated Calls & Emails for This Specific Sublet -->
                           <div class="bg-white rounded-[8px] border border-[#EDEDED] p-4 space-y-3">
                             <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9FA5]">
-                              Consolidated Sublet Communications (${linkedComms.length})
+                              Consolidated Sublet Communications (${escHtml(linkedComms.length)})
                             </div>
 
                             ${linkedComms.length === 0
@@ -2975,8 +3316,8 @@
 
                             <!-- Safe Internal Sublet Note Input (No Enter-fires-external-SMS trap!) -->
                             <div class="pt-3 border-t border-[#EDEDED] flex items-center gap-2">
-                              <input id="subNote_${s.id}" type="text" placeholder="Add internal sublet note (outbound vendor comms use DECT Call or service@issimi.com)..." onkeydown="if(event.key==='Enter') logQuickSubletNote('${s.id}')" class="flex-1 bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[12.5px]" />
-                              <button onclick="logQuickSubletNote('${s.id}')" class="px-3.5 py-1.5 rounded-[6.4px] border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white text-[12px] font-medium cursor-pointer shrink-0 transition">
+                              <input id="subNote_${escHtml(s.id)}" type="text" placeholder="Add internal sublet note (outbound vendor comms use DECT Call or service@issimi.com)..." onkeydown="if(event.key==='Enter') { event.preventDefault(); logQuickSubletNote('${escJsArg(s.id)}'); }" class="flex-1 bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-1.5 text-[12.5px]" />
+                              <button onclick="logQuickSubletNote('${escJsArg(s.id)}')" class="px-3.5 py-1.5 rounded-[6.4px] border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white text-[12px] font-medium cursor-pointer shrink-0 transition">
                                 + Log Sublet Note
                               </button>
                             </div>
@@ -2996,14 +3337,37 @@
     // SLIDE-OVER PARTNERS DIRECTORY DRAWER (Full Add/Edit CRUD + Policy Toggles)
     // =========================================================================
     function openPartnersDrawer() {
+      clearDirtyEscapeWarning();
       state.partnersDrawerOpen = true;
       document.getElementById('partnersDrawer').classList.remove('hidden');
       renderPartnersDrawer();
     }
 
-    function closePartnersDrawer() {
+    function isPartnersDrawerDirty() {
+      const el = document.getElementById('partnersDrawer');
+      if (!el || el.classList.contains('hidden') || !state.partnerAddOpen) return false;
+      return Boolean(
+        document.getElementById('newOrgName')?.value.trim() ||
+        document.getElementById('newOrgCat')?.value.trim() ||
+        document.getElementById('newOrgPhone')?.value.trim() ||
+        document.getElementById('newOrgExt')?.value.trim() ||
+        document.getElementById('newOrgContact')?.value.trim() ||
+        document.getElementById('newOrgDomain')?.value.trim() ||
+        document.getElementById('newOrgAcct')?.value.trim()
+      );
+    }
+
+    function closePartnersDrawer(force) {
+      if (!force && isPartnersDrawerDirty()) {
+        state.escapePendingTarget = 'partnersDrawer';
+        document.getElementById('partnersDirtyBanner')?.classList.remove('hidden');
+        return false;
+      }
+      clearDirtyEscapeWarning();
       state.partnersDrawerOpen = false;
+      state.partnerAddOpen = false;
       document.getElementById('partnersDrawer').classList.add('hidden');
+      return true;
     }
 
     function toggleAddPartnerForm() {
@@ -3011,13 +3375,18 @@
         showToast('RBAC (403): Partners Directory edits are restricted to Service Writers & Managers.');
         return;
       }
+      clearDirtyEscapeWarning();
       state.partnerAddOpen = !state.partnerAddOpen;
       renderPartnersDrawer();
     }
 
     function togglePartnerPolicy(orgId, field) {
       if (isTech()) {
-        showToast('RBAC (403): Partner CIPA recording & IVR policy overrides require Writer/Manager role.');
+        showToast('RBAC (403): Partner CIPA recording & IVR policy overrides require Shop Manager or Admin.');
+        return;
+      }
+      if (!isManagerOrAdmin()) {
+        showToast('RBAC (403): Org-wide CIPA recording & IVR policy overrides require Shop Manager or Admin (cycle Role pill to Manager).');
         return;
       }
       const o = state.organizations.find(x => x.id === orgId);
@@ -3029,6 +3398,10 @@
     }
 
     function submitNewPartner() {
+      if (isTech()) {
+        showToast('RBAC (403): Partners Directory edits are restricted to Service Writers & Managers.');
+        return;
+      }
       const name = document.getElementById('newOrgName')?.value.trim();
       const cat = document.getElementById('newOrgCat')?.value.trim() || 'Specialty Partner';
       const phone = document.getElementById('newOrgPhone')?.value.trim() || '(650) 555-0100';
@@ -3061,6 +3434,7 @@
         hasIvrHold: hasIvr
       });
       state.partnerAddOpen = false;
+      clearDirtyEscapeWarning();
       showToast(`Added ${name} to Partners Directory.`);
       renderPartnersDrawer();
     }
@@ -3071,29 +3445,29 @@
       const addBtn = document.getElementById('partnersAddBtn');
       if (addBtn) addBtn.classList.toggle('hidden', isTech());
       box.innerHTML = `
-        ${state.partnerAddOpen ? `
+        ${state.partnerAddOpen && !isTech() ? `
           <div class="p-4 rounded-[8px] bg-[#F8F8F8] border border-[#DFDFDF] space-y-3 text-[12.5px]">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-[#18442C]">New Supplier / Sublet / Insurer</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input id="newOrgName" type="text" placeholder="Organization Name" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
-              <input id="newOrgCat" type="text" placeholder="Category (e.g. Sublet Machine Shop)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <input id="newOrgName" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Organization Name" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <input id="newOrgCat" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Category (e.g. Sublet Machine Shop)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
             </div>
             <div class="grid grid-cols-3 gap-2.5">
-              <input id="newOrgPhone" type="text" placeholder="Phone (E.164/US)" class="col-span-2 bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
-              <input id="newOrgExt" type="text" placeholder="Ext (e.g. 4420)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5 font-mono" />
+              <input id="newOrgPhone" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Phone (E.164/US)" class="col-span-2 bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <input id="newOrgExt" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Ext (e.g. 4420)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5 font-mono" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input id="newOrgContact" type="text" placeholder="Rep Name" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
-              <input id="newOrgDomain" type="text" placeholder="Domain (no gmail.com)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
-              <input id="newOrgAcct" type="text" placeholder="Account #" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <input id="newOrgContact" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Rep Name" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <input id="newOrgDomain" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Domain (no gmail.com)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <input id="newOrgAcct" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Account #" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
             </div>
             <label class="flex items-center gap-2 cursor-pointer">
-              <input id="newOrgIvr" type="checkbox" checked class="accent-[#006503]" />
+              <input id="newOrgIvr" type="checkbox" checked onchange="clearDirtyEscapeWarning()" class="accent-[#006503]" />
               <span>Uses IVR / Hold Queue &rarr; Default to <strong>CIPA Outbound Mode B</strong> (unrecorded until rep answers)</span>
             </label>
             <div class="flex justify-end gap-2">
               <button onclick="toggleAddPartnerForm()" class="px-3 py-1 rounded-full border border-[#DFDFDF] bg-white cursor-pointer">Cancel</button>
-              <button onclick="submitNewPartner()" class="px-4 py-1.5 rounded-[6.4px] bg-[#006503] text-white font-medium cursor-pointer">Save Partner</button>
+              <button onclick="submitNewPartner()" title="Ctrl+Enter to save" class="px-4 py-1.5 rounded-[6.4px] bg-[#006503] text-white font-medium cursor-pointer">Save Partner</button>
             </div>
           </div>
         ` : ''}
@@ -3104,19 +3478,25 @@
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <div class="text-[14px] font-semibold text-[#1F1F1F]">${escHtml(o.name)} <span class="font-normal text-[12px] text-[#61666B]">· ${escHtml(o.category)}</span></div>
-                  <div class="text-[12.5px] text-[#61666B]">${escHtml(o.contact)} · ${escHtml(o.phone)}${o.ext ? ' ext ' + escHtml(o.ext) : ''} · Acct ${escHtml(o.account)}</div>
+                  <div class="text-[12.5px] text-[#61666B]">${escHtml(o.contact)} · ${escHtml(o.phone)}${o.ext ? ' ext ' + escHtml(o.ext) : ''}${!isTech() ? ' · Acct ' + escHtml(o.account) : ''}</div>
                 </div>
-                <button onclick="dialHandset('${escHtml(o.name)}', '${escHtml(o.phone)}${o.ext ? ' ext ' + escHtml(o.ext) : ''}', '${escHtml(o.category)}')" class="px-3 py-1 rounded-full border border-[#1F1F1F] text-[11.5px] font-semibold hover:bg-[#1F1F1F] hover:text-white transition cursor-pointer shrink-0">
-                  Call${o.ext ? ' + DTMF' : ''}
-                </button>
+                ${!isTech() ? `
+                  <button onclick="dialHandset('${escJsArg(o.name)}', '${escJsArg(o.phone + (o.ext ? ' ext ' + o.ext : ''))}', '${escJsArg(o.category)}')" class="px-3 py-1 rounded-full border ${isOfflineLan() ? 'border-[#DFDFDF] text-[#9A9FA5]' : 'border-[#1F1F1F] text-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white'} text-[11.5px] font-semibold transition cursor-pointer shrink-0">
+                    Call${o.ext ? ' + DTMF' : ''}
+                  </button>
+                ` : ''}
               </div>
               <div class="flex flex-wrap items-center gap-2 text-[11.5px]">
-                <button onclick="togglePartnerPolicy('${o.id}', 'recordCalls')" class="px-2.5 py-0.5 rounded-full border cursor-pointer ${o.recordCalls ? 'border-[#18442C]/30 bg-[#F2F7F4] text-[#18442C]' : 'border-[#DFDFDF] text-[#61666B]'}">
-                  ${o.recordCalls ? 'Record Calls: ON' : 'Record Calls: OFF (Policy)'}
-                </button>
-                <button onclick="togglePartnerPolicy('${o.id}', 'hasIvrHold')" class="px-2.5 py-0.5 rounded-full border cursor-pointer ${o.hasIvrHold ? 'border-[#A98000]/40 bg-[#FFFBEB] text-[#92400E]' : 'border-[#DFDFDF] text-[#61666B]'}">
-                  ${o.hasIvrHold ? 'Mode B: IVR / Hold Gate' : 'Mode A: Auto-Disclose'}
-                </button>
+                ${isTech()
+                  ? `<span class="px-2.5 py-0.5 rounded-full border ${o.recordCalls ? 'border-[#18442C]/30 bg-[#F2F7F4] text-[#18442C]' : 'border-[#DFDFDF] text-[#61666B]'}">${o.recordCalls ? 'Record Calls: ON' : 'Record Calls: OFF (Policy)'}</span>
+                     <span class="px-2.5 py-0.5 rounded-full border ${o.hasIvrHold ? 'border-[#A98000]/40 bg-[#FFFBEB] text-[#92400E]' : 'border-[#DFDFDF] text-[#61666B]'}">${o.hasIvrHold ? 'Mode B: IVR / Hold Gate' : 'Mode A: Auto-Disclose'}</span>`
+                  : `<button onclick="togglePartnerPolicy('${escJsArg(o.id)}', 'recordCalls')" class="px-2.5 py-0.5 rounded-full border cursor-pointer ${o.recordCalls ? 'border-[#18442C]/30 bg-[#F2F7F4] text-[#18442C]' : 'border-[#DFDFDF] text-[#61666B]'}">
+                       ${o.recordCalls ? 'Record Calls: ON' : 'Record Calls: OFF (Policy)'}
+                     </button>
+                     <button onclick="togglePartnerPolicy('${escJsArg(o.id)}', 'hasIvrHold')" class="px-2.5 py-0.5 rounded-full border cursor-pointer ${o.hasIvrHold ? 'border-[#A98000]/40 bg-[#FFFBEB] text-[#92400E]' : 'border-[#DFDFDF] text-[#61666B]'}">
+                       ${o.hasIvrHold ? 'Mode B: IVR / Hold Gate' : 'Mode A: Auto-Disclose'}
+                     </button>`
+                }
               </div>
             </div>
           `).join('')}
@@ -3125,13 +3505,17 @@
     }
 
     // =========================================================================
-    // WALK-IN (WITH MULTI-FIELD CUSTOMER / CAR / LICENSE PLATE SEARCH) & EMAIL
+    // WALK-IN (WITH MULTI-FIELD CUSTOMER / CAR / LICENSE PLATE SEARCH & KEYBOARD NAV) & EMAIL
     // =========================================================================
+    window.__walkInSearchActions = [];
+
     function openWalkInModal(preselectId) {
+      clearDirtyEscapeWarning();
       state.walkInIsNewProspect = false;
       state.walkInCustomerId = preselectId || null;
       const preCust = preselectId ? state.customers.find(c => c.id === preselectId) : null;
       state.walkInVehicleId = preCust?.vehicles[0]?.id || null;
+      state.walkInActiveIdx = 0;
 
       document.getElementById('walkInSearchInput').value = '';
       document.getElementById('walkInNewName').value = '';
@@ -3145,27 +3529,65 @@
       renderWalkInChips();
       document.getElementById('walkInModal').classList.remove('hidden');
 
-      if (!state.walkInCustomerId) {
-        setTimeout(() => document.getElementById('walkInSearchInput')?.focus(), 40);
+      setTimeout(() => {
+        if (state.walkInCustomerId) document.getElementById('walkInNotes')?.focus();
+        else document.getElementById('walkInSearchInput')?.focus();
+      }, 40);
+    }
+
+    function handleWalkInSearchInput(val) {
+      state.walkInActiveIdx = 0;
+      renderWalkInSearchResults(val);
+    }
+
+    function handleWalkInSearchKeydown(e) {
+      const actions = window.__walkInSearchActions || [];
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (actions.length > 0) {
+          state.walkInActiveIdx = (state.walkInActiveIdx + 1) % actions.length;
+          renderWalkInSearchResults(document.getElementById('walkInSearchInput')?.value || '');
+          document.querySelector('#walkInSearchResults [data-walkin-active="true"]')?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (actions.length > 0) {
+          state.walkInActiveIdx = (state.walkInActiveIdx - 1 + actions.length) % actions.length;
+          renderWalkInSearchResults(document.getElementById('walkInSearchInput')?.value || '');
+          document.querySelector('#walkInSearchResults [data-walkin-active="true"]')?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+        if (actions.length > 0) {
+          e.preventDefault();
+          const act = actions[state.walkInActiveIdx] || actions[0];
+          if (act) act();
+        }
       }
     }
 
     function toggleWalkInNewProspect(prefillQuery) {
+      clearDirtyEscapeWarning();
       state.walkInIsNewProspect = !state.walkInIsNewProspect;
       if (state.walkInIsNewProspect && typeof prefillQuery === 'string' && prefillQuery.trim()) {
         document.getElementById('walkInNewName').value = prefillQuery.trim();
       }
       syncWalkInPickerUI();
+      if (state.walkInIsNewProspect) {
+        setTimeout(() => document.getElementById('walkInNewName')?.focus(), 30);
+      }
     }
 
     function clearWalkInSelection() {
+      clearDirtyEscapeWarning();
       state.walkInCustomerId = null;
       state.walkInVehicleId = null;
+      state.walkInActiveIdx = 0;
       syncWalkInPickerUI();
       setTimeout(() => document.getElementById('walkInSearchInput')?.focus(), 30);
     }
 
     function pickWalkInCustomerVehicle(custId, vehId) {
+      clearDirtyEscapeWarning();
       state.walkInCustomerId = custId;
       const cust = state.customers.find(c => c.id === custId);
       state.walkInVehicleId = vehId || cust?.vehicles[0]?.id || null;
@@ -3193,13 +3615,14 @@
 
       const cust = state.customers.find(c => c.id === state.walkInCustomerId);
       if (cust) {
-        const openRo = cust.ros.find(r => r.isOpen);
+        const selectedVehId = state.walkInVehicleId || cust.vehicles[0]?.id || null;
+        const openRo = cust.ros.find(r => r.isOpen && (!r.vehicleId || r.vehicleId === selectedVehId));
         const vehPills = cust.vehicles.map(v => {
-          const activeVeh = (state.walkInVehicleId || cust.vehicles[0]?.id) === v.id;
+          const activeVeh = selectedVehId === v.id;
           return `
-            <button type="button" onclick="state.walkInVehicleId='${v.id}'; syncWalkInPickerUI()" class="px-2.5 py-1 rounded text-[12px] border transition cursor-pointer flex items-center gap-1.5 ${activeVeh ? 'bg-[#1F1F1F] text-white border-[#1F1F1F]' : 'bg-white text-[#61666B] border-[#DFDFDF] hover:border-[#1F1F1F]'}">
-              <span>${v.ymm}</span>
-              ${v.plate ? `<span class="font-mono text-[11px] opacity-85">[${v.plate}]</span>` : ''}
+            <button type="button" onclick="clearDirtyEscapeWarning(); state.walkInVehicleId='${escJsArg(v.id)}'; syncWalkInPickerUI()" class="px-2.5 py-1 rounded text-[12px] border transition cursor-pointer flex items-center gap-1.5 ${activeVeh ? 'bg-[#1F1F1F] text-white border-[#1F1F1F]' : 'bg-white text-[#61666B] border-[#DFDFDF] hover:border-[#1F1F1F]'}">
+              <span>${escHtml(v.ymm)}</span>
+              ${v.plate ? `<span class="font-mono text-[11px] opacity-85">[${escHtml(v.plate)}]</span>` : ''}
             </button>
           `;
         }).join('');
@@ -3207,8 +3630,8 @@
         selectedCard.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="text-[13.5px] font-semibold text-[#1F1F1F]">${cust.name} <span class="font-normal text-[#61666B]">· ${cust.phones[0]?.value || ''}</span></div>
-              <div class="text-[12px] text-[#61666B]">${openRo ? `Active RO #${openRo.number} (${openRo.status})` : 'Pre-RO / No active RO'}</div>
+              <div class="text-[13.5px] font-semibold text-[#1F1F1F]">${escHtml(cust.name)} <span class="font-normal text-[#61666B]">· ${escHtml(cust.phones[0]?.value || '')}</span></div>
+              <div class="text-[12px] text-[#61666B]">${openRo ? `Active RO #${escHtml(openRo.number)} (${escHtml(openRo.status)})` : 'Pre-RO / No active RO on selected vehicle'}</div>
             </div>
             <button type="button" onclick="clearWalkInSelection()" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">Change</button>
           </div>
@@ -3230,8 +3653,8 @@
       // Flatten customer + vehicle pairs so searching a specific car or license plate highlights that exact vehicle!
       const matches = [];
       state.customers.forEach(c => {
-        const openRo = c.ros.find(r => r.isOpen);
         c.vehicles.forEach(v => {
+          const openRo = c.ros.find(r => r.isOpen && (!r.vehicleId || r.vehicleId === v.id));
           const haystack = [
             c.name,
             ...c.phones.map(p => p.value),
@@ -3250,11 +3673,12 @@
       });
 
       if (matches.length === 0) {
-        const escaped = (rawQuery || '').replace(/'/g, "\\'");
+        window.__walkInSearchActions = [() => toggleWalkInNewProspect(rawQuery || '')];
+        state.walkInActiveIdx = 0;
         box.innerHTML = `
           <div class="p-3.5 text-center space-y-2">
-            <div class="text-[12.5px] text-[#61666B]">No client, vehicle, or plate matching "${rawQuery}"</div>
-            <button type="button" onclick="toggleWalkInNewProspect('${escaped}')" class="px-3.5 py-1.5 rounded-full bg-[#1F1F1F] text-white text-[12px] font-medium cursor-pointer">
+            <div class="text-[12.5px] text-[#61666B]">No client, vehicle, or plate matching &ldquo;${escHtml(rawQuery)}&rdquo;</div>
+            <button type="button" data-walkin-active="true" onclick="toggleWalkInNewProspect('${escJsArg(rawQuery || '')}')" class="px-3.5 py-1.5 rounded-full bg-[#1F1F1F] text-white text-[12px] font-medium cursor-pointer ring-2 ring-[#18442C]/35">
               + Create New Walk-In Prospect
             </button>
           </div>
@@ -3262,31 +3686,57 @@
         return;
       }
 
-      box.innerHTML = matches.map(m => `
-        <button type="button" onclick="pickWalkInCustomerVehicle('${m.cust.id}', '${m.veh.id}')" class="w-full text-left px-3 py-2.5 hover:bg-[#F8F8F8] transition flex items-center justify-between gap-2 cursor-pointer">
-          <div class="min-w-0">
-            <div class="text-[13px] font-semibold text-[#1F1F1F] truncate">
-              ${m.cust.name} <span class="font-normal text-[#61666B]">· ${m.cust.phones[0]?.value || ''}</span>
+      window.__walkInSearchActions = matches.map(m => () => pickWalkInCustomerVehicle(m.cust.id, m.veh.id));
+      if (state.walkInActiveIdx >= matches.length) state.walkInActiveIdx = 0;
+
+      box.innerHTML = matches.map((m, idx) => {
+        const isAct = idx === state.walkInActiveIdx;
+        return `
+          <button type="button" data-walkin-active="${isAct}" onclick="pickWalkInCustomerVehicle('${escJsArg(m.cust.id)}', '${escJsArg(m.veh.id)}')" class="w-full text-left px-3 py-2.5 ${isAct ? 'bg-[#F2F7F4] ring-1 ring-inset ring-[#18442C]/30' : 'hover:bg-[#F8F8F8]'} transition flex items-center justify-between gap-2 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-[13px] font-semibold text-[#1F1F1F] truncate">
+                ${escHtml(m.cust.name)} <span class="font-normal text-[#61666B]">· ${escHtml(m.cust.phones[0]?.value || '')}</span>
+              </div>
+              <div class="text-[12px] text-[#33363A] truncate">
+                ${escHtml(m.veh.ymm)} ${m.openRo ? `<span class="text-[#006503] font-medium">· RO #${escHtml(m.openRo.number)}</span>` : ''}
+              </div>
             </div>
-            <div class="text-[12px] text-[#33363A] truncate">
-              ${m.veh.ymm} ${m.openRo ? `<span class="text-[#006503] font-medium">· RO #${m.openRo.number}</span>` : ''}
+            <div class="shrink-0 flex items-center gap-1.5">
+              ${m.veh.plate ? `<span class="px-2 py-0.5 rounded bg-[#F2F2F2] border border-[#DFDFDF] text-[11px] font-mono font-semibold text-[#1F1F1F]">${escHtml(m.veh.plate)}</span>` : ''}
             </div>
-          </div>
-          <div class="shrink-0 flex items-center gap-1.5">
-            ${m.veh.plate ? `<span class="px-2 py-0.5 rounded bg-[#F2F2F2] border border-[#DFDFDF] text-[11px] font-mono font-semibold text-[#1F1F1F]">${m.veh.plate}</span>` : ''}
-          </div>
-        </button>
-      `).join('');
+          </button>
+        `;
+      }).join('');
     }
 
     function renderWalkInChips() {
       document.getElementById('walkInChips').innerHTML = walkInChipOptions.map(ch => `
-        <button type="button" onclick="state.walkInSelectedChip='${ch}'; renderWalkInChips()" class="px-3 py-1 rounded-full text-[12px] font-medium transition cursor-pointer ${state.walkInSelectedChip === ch ? 'bg-[#1F1F1F] text-white' : 'bg-[#F2F2F2] text-[#61666B] hover:text-[#1F1F1F]'}">${ch}</button>
+        <button type="button" onclick="clearDirtyEscapeWarning(); state.walkInSelectedChip='${escJsArg(ch)}'; renderWalkInChips()" class="px-3 py-1 rounded-full text-[12px] font-medium transition cursor-pointer ${state.walkInSelectedChip === ch ? 'bg-[#1F1F1F] text-white' : 'bg-[#F2F2F2] text-[#61666B] hover:text-[#1F1F1F]'}">${escHtml(ch)}</button>
       `).join('');
     }
 
-    function closeWalkInModal() {
+    function isWalkInModalDirty() {
+      const el = document.getElementById('walkInModal');
+      if (!el || el.classList.contains('hidden')) return false;
+      return Boolean(
+        document.getElementById('walkInNotes')?.value.trim() ||
+        document.getElementById('walkInNewName')?.value.trim() ||
+        document.getElementById('walkInNewPhone')?.value.trim() ||
+        document.getElementById('walkInNewCar')?.value.trim() ||
+        document.getElementById('walkInNewPlate')?.value.trim() ||
+        document.getElementById('walkInFollowup')?.checked
+      );
+    }
+
+    function closeWalkInModal(force) {
+      if (!force && isWalkInModalDirty()) {
+        state.escapePendingTarget = 'walkInModal';
+        document.getElementById('walkInDirtyBanner')?.classList.remove('hidden');
+        return false;
+      }
+      clearDirtyEscapeWarning();
       document.getElementById('walkInModal').classList.add('hidden');
+      return true;
     }
 
     function submitWalkIn() {
@@ -3351,7 +3801,7 @@
         summary: notes
       });
 
-      closeWalkInModal();
+      closeWalkInModal(true);
       openCustomerInWorkspace(custId, 'all');
       showToast('Walk-in saved to timeline.');
     }
@@ -3361,13 +3811,23 @@
         showToast('RBAC (403): Outbound service@issimi.com emails are restricted to Service Writers & Managers.');
         return;
       }
-      window.__emailTargetCustId = custId;
+      clearDirtyEscapeWarning();
+      window.__emailTargetCustId = custId || '';
       window.__emailTargetAddr = toAddr;
       window.__emailTargetSubletId = subletId || null;
-      document.getElementById('emailModalSub').textContent = `service@issimi.com  ->  ${toAddr}`;
-      document.getElementById('emailSubject').value = subj || 'ISSIMI Meccanica Update';
-      document.getElementById('emailBody').value = prefillBody || '';
+      document.getElementById('emailModalSub').textContent = `service@issimi.com  ->  ${toAddr}${isOfflineLan() ? ' (WAN Offline · Queues Locally)' : ''}`;
+      const initialSubj = subj || 'ISSIMI Meccanica Update';
+      const initialBody = prefillBody || '';
+      document.getElementById('emailSubject').value = initialSubj;
+      document.getElementById('emailBody').value = initialBody;
+      state.modalBaseline.emailSubj = initialSubj;
+      state.modalBaseline.emailBody = initialBody;
+      const sendBtn = document.getElementById('emailPrimarySendBtn');
+      if (sendBtn) {
+        sendBtn.textContent = isOfflineLan() ? 'Queue / Save Draft Locally (:8443)' : 'Send via service@issimi.com';
+      }
       document.getElementById('emailModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('emailBody')?.focus(), 30);
     }
 
     // Uses physically redacted `v_client_safe_dossier` semantics (ZERO wholesale `costCents` or internal shame notes!)
@@ -3388,17 +3848,45 @@
       openEmailModal(cust.id, cust.emails[0]?.value || '', `ISSIMI Meccanica — ${cust.primaryVehicle}`, body);
     }
 
-    function closeEmailModal() {
+    function isEmailModalDirty() {
+      const el = document.getElementById('emailModal');
+      if (!el || el.classList.contains('hidden')) return false;
+      const curSubj = document.getElementById('emailSubject')?.value || '';
+      const curBody = document.getElementById('emailBody')?.value || '';
+      return curSubj !== (state.modalBaseline.emailSubj || '') ||
+             (curBody.trim() !== '' && curBody !== (state.modalBaseline.emailBody || '')) ||
+             (Boolean(state.modalBaseline.emailBody) && curBody.trim() !== '');
+    }
+
+    function closeEmailModal(force) {
+      if (!force && isEmailModalDirty()) {
+        state.escapePendingTarget = 'emailModal';
+        document.getElementById('emailDirtyBanner')?.classList.remove('hidden');
+        return false;
+      }
+      clearDirtyEscapeWarning();
       document.getElementById('emailModal').classList.add('hidden');
+      return true;
     }
 
     function submitEmail() {
-      const custId = window.__emailTargetCustId || state.selectedCustomerId;
+      if (isTech()) {
+        showToast('RBAC (403): Outbound service@issimi.com emails are restricted to Service Writers & Managers.');
+        return;
+      }
       const subletId = window.__emailTargetSubletId || null;
+      const linkedSub = subletId ? state.subletJobs.find(s => s.id === subletId) : null;
+      const custId = window.__emailTargetCustId
+        ? window.__emailTargetCustId
+        : (linkedSub ? linkedSub.customerId : null);
       const subj = document.getElementById('emailSubject').value.trim();
       const body = document.getElementById('emailBody').value.trim();
-      if (!body) return;
-      const cust = state.customers.find(c => c.id === custId);
+      if (!body) {
+        showToast('Enter an email message body before sending.');
+        document.getElementById('emailBody')?.focus();
+        return;
+      }
+      const cust = custId ? state.customers.find(c => c.id === custId) : null;
       const openRo = cust?.ros.find(r => r.isOpen);
 
       state.events.unshift({
@@ -3409,27 +3897,54 @@
         subletId: subletId,
         scope: subletId ? 'vendor' : 'customer',
         channel: 'direct_email',
-        channelLabel: 'Email · service@issimi.com',
+        channelLabel: isOfflineLan() ? 'Email · Queued Offline (:8443 -> service@issimi.com)' : 'Email · service@issimi.com',
         timeLabel: 'Just now',
         actor: `ISSIMI Meccanica -> ${window.__emailTargetAddr}`,
+        replyEmail: window.__emailTargetAddr,
         subject: subj,
         needsFollowup: false,
         summary: body
       });
 
-      closeEmailModal();
+      closeEmailModal(true);
       if (subletId && state.activeView === 'board') {
         state.expandedSubletIds[subletId] = true;
         render();
-      } else {
+      } else if (custId) {
         openCustomerInWorkspace(custId, subletId ? 'vendor' : 'all');
+      } else {
+        render();
       }
-      showToast('Sent from service@issimi.com.');
+      showToast(isOfflineLan()
+        ? 'Saved & queued locally (:8443 Offline) — dispatches via service@issimi.com once WAN recovers.'
+        : 'Sent from service@issimi.com.');
     }
 
     // =========================================================================
-    // MASTER RENDER & SHORTCUTS
+    // DIRTY-ESCAPE GUARD, MASTER RENDER & FULL KEYBOARD CONTRACT
     // =========================================================================
+    function clearDirtyEscapeWarning() {
+      state.escapePendingTarget = null;
+      ['smsDirtyBanner', 'walkInDirtyBanner', 'emailDirtyBanner', 'subletDirtyBanner', 'partnersDirtyBanner'].forEach(id => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+    }
+
+    function getTopmostOpenOverlay() {
+      const order = [
+        { id: 'subletModal', close: closeSubletModal, submit: submitNewSublet },
+        { id: 'emailModal', close: closeEmailModal, submit: submitEmail },
+        { id: 'walkInModal', close: closeWalkInModal, submit: submitWalkIn },
+        { id: 'smsModal', close: closeSmsModal, submit: () => copySmsDraft(true) },
+        { id: 'partnersDrawer', close: closePartnersDrawer, submit: () => { if (state.partnerAddOpen) submitNewPartner(); } }
+      ];
+      for (const item of order) {
+        const el = document.getElementById(item.id);
+        if (el && !el.classList.contains('hidden')) return item;
+      }
+      return null;
+    }
+
     function render() {
       renderNavigation();
       renderLiveCallBar();
@@ -3445,26 +3960,71 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        document.getElementById('globalSearch').focus();
+      const activeEl = document.activeElement;
+      const tag = activeEl?.tagName || '';
+      const inEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable;
+
+      // Ctrl+Enter / Cmd+Enter submits topmost open modal/drawer form or focused inline note input
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        const topOverlay = getTopmostOpenOverlay();
+        if (topOverlay) {
+          e.preventDefault();
+          topOverlay.submit();
+          return;
+        }
+        if (activeEl?.id === 'dossierInternalNote') {
+          e.preventDefault();
+          addDossierInternalNote(state.selectedCustomerId);
+          return;
+        }
+        if (activeEl?.id && activeEl.id.startsWith('subNote_')) {
+          e.preventDefault();
+          logQuickSubletNote(activeEl.id.slice('subNote_'.length));
+          return;
+        }
       }
+
+      if (e.key === '/' && !inEditable) {
+        e.preventDefault();
+        const gs = document.getElementById('globalSearch');
+        gs.focus();
+        gs.select();
+        openSearchDropdown();
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
-        document.getElementById('globalSearch').focus();
+        const gs = document.getElementById('globalSearch');
+        gs.focus();
+        gs.select();
+        openSearchDropdown();
+        return;
       }
+
       if (e.altKey && (e.key === 'w' || e.key === 'W')) {
         e.preventDefault();
-        openWalkInModal();
+        openWalkInModal(state.activeView === 'workspace' ? state.selectedCustomerId : null);
+        return;
       }
+
+      // LIFO & Dirty-Aware Escape:
+      // Layer 1: Close Omni-Search dropdown if open
+      // Layer 2: Close clean topmost modal/drawer immediately
+      // Layer 3: Intercept dirty modal/drawer with inline warning banner; 2nd Esc discards & closes
       if (e.key === 'Escape') {
-        state.searchOpen = false;
-        document.getElementById('searchDropdown').classList.add('hidden');
-        closeSmsModal();
-        closeWalkInModal();
-        closeEmailModal();
-        closeSubletModal();
-        closePartnersDrawer();
+        if (state.searchOpen) {
+          e.preventDefault();
+          state.searchOpen = false;
+          document.getElementById('searchDropdown').classList.add('hidden');
+          return;
+        }
+        const topOverlay = getTopmostOpenOverlay();
+        if (topOverlay) {
+          e.preventDefault();
+          const forceDiscard = state.escapePendingTarget === topOverlay.id;
+          topOverlay.close(forceDiscard);
+        }
       }
     });
 

@@ -130,10 +130,10 @@
     <div id="devControlsMount" class="fixed bottom-3 right-3 z-30 max-w-[calc(100vw-1.5rem)]"></div>
 
     <!-- TOAST NOTIFICATION -->
-    <div id="toastBar" role="status" aria-live="polite" class="hidden fixed bottom-14 right-4 z-50 max-w-md bg-[#1F1F1F] text-white px-4 py-3 rounded-[8px] shadow-xl text-[13px] leading-snug"></div>
+    <div id="toastBar" role="status" aria-live="polite" class="hidden fixed bottom-14 right-4 z-[60] max-w-md bg-[#1F1F1F] text-white px-4 py-3 rounded-[8px] shadow-xl text-[13px] leading-snug"></div>
 
     <!-- ===================================================================== -->
-    <!-- SLIDE-OVER DRAWER: PARTNERS DIRECTORY (CRUD + CIPA / IVR POLICIES)    -->
+    <!-- SLIDE-OVER DRAWER: PARTNERS DIRECTORY (SEARCH + FILTERS + CRUD)       -->
     <!-- Replaces top-level Suppliers tab & blocking z-50 postCallModal!       -->
     <!-- ===================================================================== -->
     <div id="partnersDrawer" role="dialog" aria-modal="true" aria-labelledby="partnersDrawerTitle" class="hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px] flex justify-end" onclick="if(event.target===this) closePartnersDrawer(false)">
@@ -147,6 +147,32 @@
             <button id="partnersAddBtn" type="button" onclick="toggleAddPartnerForm()" class="px-3.5 py-1.5 rounded-[6.4px] bg-[#006503] hover:opacity-85 text-white text-[12px] font-medium cursor-pointer">+ Add Partner</button>
             <button type="button" aria-label="Close Partners Directory" onclick="closePartnersDrawer(false)" class="text-[#61666B] hover:text-[#1F1F1F] text-lg cursor-pointer px-1.5">&times;</button>
           </div>
+        </div>
+        <!-- Persistent Search & Category Filter Bar (Input DOM stays mounted across keystrokes so typing focus & cursor never jump!) -->
+        <div class="px-6 py-3.5 border-b border-[#EDEDED] bg-[#FAFAFA] space-y-2.5">
+          <div class="relative flex items-center bg-white border border-[#DFDFDF] focus-within:border-[#1F1F1F] rounded-[6px] px-3 py-2 transition-colors">
+            <svg class="w-4 h-4 text-[#61666B] mr-2.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M20 20l-3.5-3.5"></path>
+            </svg>
+            <input
+              id="partnersSearchInput"
+              type="text"
+              autocomplete="off"
+              aria-label="Search partners directory"
+              placeholder="Search company, rep, specialty, phone, or email..."
+              oninput="handlePartnerSearchInput(this.value)"
+              class="bg-transparent text-[13px] text-[#1F1F1F] placeholder-[#5C6268] outline-none w-full min-w-0 pr-7"
+            />
+            <button
+              id="partnersSearchClearBtn"
+              type="button"
+              aria-label="Clear partner search"
+              onclick="clearPartnerSearch()"
+              class="hidden absolute right-2.5 w-5 h-5 rounded-full bg-[#EDEDED] hover:bg-[#DFDFDF] text-[#1F1F1F] text-[12px] leading-none flex items-center justify-center cursor-pointer"
+            >&times;</button>
+          </div>
+          <div id="partnersFilterPills" class="flex flex-wrap items-center gap-1.5"></div>
         </div>
         <div id="partnersDirtyBanner" class="hidden mx-6 mt-4 p-3 rounded-[6px] bg-[#FFFBEB] border border-[#785900]/40 flex items-center justify-between gap-2 text-[12px] text-[#785900]">
           <span>Unsaved partner draft &mdash; press <kbd class="px-1.5 py-0.5 rounded bg-white border border-[#785900]/40 font-mono text-[11px]">Esc</kbd> again to discard.</span>
@@ -181,11 +207,14 @@
         </div>
 
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">SMS Draft</span>
-            <button type="button" onclick="regenerateAiSmsDraft()" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">Regenerate from RO Context</button>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">Quick Draft Presets</span>
+              <button type="button" onclick="regenerateAiSmsDraft()" class="text-[12px] text-[#006503] font-medium hover:underline cursor-pointer">Reset to RO Context</button>
+            </div>
+            <div id="smsPresetPills" class="flex flex-wrap gap-1.5"></div>
           </div>
-          <textarea id="smsBody" rows="4" oninput="clearDirtyEscapeWarning(); updateSmsCharCount()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#1F1F1F]"></textarea>
+          <textarea id="smsBody" rows="4" oninput="state.smsUserEdited = true; clearDirtyEscapeWarning(); updateSmsCharCount()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#1F1F1F]"></textarea>
           <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#61666B]">
             <span id="smsRouteCaption">Client-safe summary (wholesale costs excluded) &middot; Paste into Shopmonkey Messages</span>
             <span id="smsCharCount" class="font-mono shrink-0">0 chars</span>
@@ -297,9 +326,9 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 4: EMAIL COMPOSER (service@issimi.com)                          -->
+    <!-- MODAL 4: EMAIL COMPOSER (service@issimi.com + Contextual Autofill)    -->
     <!-- ===================================================================== -->
-    <div id="emailModal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="if(event.target===this) closeEmailModal(false)">
+    <div id="emailModal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="if(event.target===this) closeEmailModal(false)">
       <div class="bg-white rounded-[8px] border border-[#EDEDED] w-full max-w-lg p-6 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
         <div class="flex items-start justify-between">
           <div>
@@ -319,13 +348,21 @@
 
         <div class="space-y-4">
           <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="emailPresetsLabel" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Quick Draft Presets</span>
+              <span id="emailContextTag" class="text-[11px] text-[#006503] font-medium truncate"></span>
+            </div>
+            <div id="emailPresetPills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="space-y-1.5">
             <label for="emailSubject" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Subject</label>
-            <input id="emailSubject" type="text" oninput="clearDirtyEscapeWarning()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]" />
+            <input id="emailSubject" type="text" oninput="state.emailUserEdited = true; clearDirtyEscapeWarning()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2 text-[13px] text-[#1F1F1F]" />
           </div>
 
           <div class="space-y-1.5">
             <label for="emailBody" class="text-[11px] font-semibold text-[#61666B] uppercase tracking-wider">Message</label>
-            <textarea id="emailBody" rows="6" oninput="clearDirtyEscapeWarning()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2.5 text-[13px] leading-relaxed text-[#1F1F1F]"></textarea>
+            <textarea id="emailBody" rows="7" oninput="state.emailUserEdited = true; clearDirtyEscapeWarning()" class="w-full bg-[#FAFAFA] border border-[#DFDFDF] focus:border-[#1F1F1F] outline-none rounded-[6px] px-3 py-2.5 text-[13px] leading-relaxed text-[#1F1F1F]"></textarea>
           </div>
         </div>
 
@@ -496,6 +533,12 @@
       currentUser: { id: 'usr_writer', role: 'service_writer', email: 'writer@issimi.com', label: 'Service Writer', devLabel: 'Writer · Counter DECT', sip: 'sip:writer1' },
       partnersDrawerOpen: false,
       partnerAddOpen: false,
+      partnerSearchQuery: '',
+      partnerCategoryFilter: 'all', // 'all' | 'parts_supplier' | 'sublet_specialist' | 'insurance_warranty' | 'active_jobs'
+      smsPresetIdx: 0,
+      smsUserEdited: false,
+      emailPresetIdx: 0,
+      emailUserEdited: false,
       clientListFilter: 'active',
       selectedCustomerId: 'cust_chris',
       selectedRoFilter: 'all',
@@ -634,14 +677,14 @@
       ],
 
       organizations: [
-        { id: 'org_porsche', name: 'Porsche Burlingame Parts', category: 'OEM Parts Supplier', phone: '(650) 555-0144', ext: '', domain: 'porscheburlingame.com', account: 'ISS-9940', contact: 'Mark · Wholesale Desk', recordCalls: true, hasIvrHold: true },
-        { id: 'org_ssf', name: 'SSF Imported Auto Parts', category: 'European Wholesale', phone: '(650) 877-0900', ext: '', domain: 'ssfautoparts.com', account: 'ISS-1102', contact: 'Elena', recordCalls: true, hasIvrHold: false },
-        { id: 'org_f1sublet', name: 'Scuderia Hydraulics', category: 'Specialty Sublet', phone: '(310) 555-0192', ext: '', domain: 'scuderiahydraulics.com', account: 'NET-30', contact: 'Marco', recordCalls: true, hasIvrHold: false },
-        { id: 'org_paspeedo', name: 'Palo Alto Speedometer', category: 'Gauge Restoration Sublet', phone: '(650) 323-0243', ext: '', domain: 'paspeedo.com', account: 'ISS-410', contact: 'Hartmut', recordCalls: true, hasIvrHold: false },
-        { id: 'org_ppf', name: 'Peninsula Concours Film', category: 'Mobile On-Site PPF / Ceramic', phone: '(650) 440-8810', ext: '', domain: 'peninsulafilm.com', account: 'On-Site Partner', contact: 'Tyler (Mobile Lead)', recordCalls: true, hasIvrHold: false },
-        { id: 'org_stickyrx', name: 'Sticky RX Refinishing', category: 'Interior Restoration Sublet', phone: '(888) 412-0990', ext: '', domain: 'stickyrx.com', account: 'Dealer Tier', contact: 'Paul', recordCalls: true, hasIvrHold: true },
-        { id: 'org_hagerty', name: 'Hagerty Collector Claims', category: 'Collector Insurance', phone: '(800) 922-4050', ext: '4418', domain: 'hagerty.com', account: 'Direct Repair', contact: 'Brian Kowalski · Ext 4418', recordCalls: true, hasIvrHold: true },
-        { id: 'org_fidelity', name: 'Fidelity Warranty Services', category: 'Extended Warranty', phone: '(800) 327-5172', ext: '', domain: 'fidelitywarranty.com', account: 'Contract Claims', contact: 'Authorizations Desk', recordCalls: true, hasIvrHold: true }
+        { id: 'org_porsche', orgType: 'parts_supplier', name: 'Porsche Burlingame Parts', category: 'OEM Parts Supplier', specialty: 'Factory Porsche Classic & GT parts, Ontario PDC transfers', phone: '(650) 555-0144', ext: '', email: 'mark@porscheburlingame.com', domain: 'porscheburlingame.com', account: 'ISS-9940', contact: 'Mark · Wholesale Desk', recordCalls: true, hasIvrHold: true },
+        { id: 'org_ssf', orgType: 'parts_supplier', name: 'SSF Imported Auto Parts', category: 'European Wholesale', specialty: 'OE European chassis, Sachs clutches, Brembo & Bosch', phone: '(650) 877-0900', ext: '', email: 'elena@ssfautoparts.com', domain: 'ssfautoparts.com', account: 'ISS-1102', contact: 'Elena', recordCalls: true, hasIvrHold: false },
+        { id: 'org_f1sublet', orgType: 'sublet_specialist', name: 'Scuderia Hydraulics', category: 'Specialty Sublet', specialty: 'Ferrari & Maserati F1 electro-hydraulic actuator bench rebuilds', phone: '(310) 555-0192', ext: '', email: 'service@scuderiahydraulics.com', domain: 'scuderiahydraulics.com', account: 'NET-30', contact: 'Marco', recordCalls: true, hasIvrHold: false },
+        { id: 'org_paspeedo', orgType: 'sublet_specialist', name: 'Palo Alto Speedometer', category: 'Gauge Restoration Sublet', specialty: 'VDO & Motometer air-cooled 911 tach & oil temp gauge calibration', phone: '(650) 323-0243', ext: '', email: 'info@paspeedo.com', domain: 'paspeedo.com', account: 'ISS-410', contact: 'Hartmut', recordCalls: true, hasIvrHold: false },
+        { id: 'org_ppf', orgType: 'sublet_specialist', name: 'Peninsula Concours Film', category: 'Mobile On-Site PPF / Ceramic', specialty: 'Plotted Xpel PPF clear bra, concours paint protection & ceramic', phone: '(650) 440-8810', ext: '', email: 'tyler@peninsulafilm.com', domain: 'peninsulafilm.com', account: 'On-Site Partner', contact: 'Tyler (Mobile Lead)', recordCalls: true, hasIvrHold: false },
+        { id: 'org_stickyrx', orgType: 'sublet_specialist', name: 'Sticky RX Refinishing', category: 'Interior Restoration Sublet', specialty: 'Ferrari, Maserati & exotic soft-touch interior switch laser refinishing', phone: '(888) 412-0990', ext: '', email: 'paul@stickyrx.com', domain: 'stickyrx.com', account: 'Dealer Tier', contact: 'Paul', recordCalls: true, hasIvrHold: true },
+        { id: 'org_hagerty', orgType: 'insurance_warranty', name: 'Hagerty Collector Claims', category: 'Collector Insurance', specialty: 'Agreed-value collector collision claims & specialty labor supplements', phone: '(800) 922-4050', ext: '4418', email: 'claims@hagerty.com', domain: 'hagerty.com', account: 'Direct Repair', contact: 'Brian Kowalski · Ext 4418', recordCalls: true, hasIvrHold: true },
+        { id: 'org_fidelity', orgType: 'insurance_warranty', name: 'Fidelity Warranty Services', category: 'Extended Warranty', specialty: 'Exclusionary & powertrain service contract claim authorizations', phone: '(800) 327-5172', ext: '', email: 'claims@fidelitywarranty.com', domain: 'fidelitywarranty.com', account: 'Contract Claims', contact: 'Authorizations Desk', recordCalls: true, hasIvrHold: true }
       ],
 
       vendorQuotes: [
@@ -1844,8 +1887,9 @@
                           </div>
                           <div class="text-[13px] text-[#1F1F1F] pl-4">${escHtml(redactForTech(e.followupReason))}</div>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0 pl-4 sm:pl-0">
+                        <div class="flex flex-wrap items-center gap-2 shrink-0 pl-4 sm:pl-0">
                           ${cust && !isTech() ? `<button type="button" onclick="openSmsModal('${escJsArg(cust.id)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
+                          ${!isTech() ? `<button type="button" onclick="openEventEmailDraft('${escJsArg(e.id)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft Email</button>` : ''}
                           ${cust ? `<button type="button" onclick="openCustomerInWorkspace('${escJsArg(cust.id)}', 'all')" class="px-3 py-1 rounded-full border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white transition text-[12px] font-semibold cursor-pointer">Open</button>` : ''}
                           ${!isTech() ? `<button type="button" onclick="resolveFollowup('${escJsArg(e.id)}')" class="px-3 py-1 rounded-[6.4px] bg-[#18442C] hover:bg-[#006503] text-white text-[12px] cursor-pointer">Resolve</button>` : ''}
                         </div>
@@ -1860,7 +1904,11 @@
                         <div class="text-[13.5px] font-semibold text-[#1F1F1F]">${escHtml(f.title)}</div>
                         <div class="text-[12.5px] text-[#61666B]">${escHtml(redactForTech(f.detail))}</div>
                       </div>
-                      <button type="button" onclick="openCustomerInWorkspace('${escJsArg(f.customerId)}', 'all')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium shrink-0 self-start sm:self-center cursor-pointer">Inspect &rarr;</button>
+                      <div class="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+                        ${!isTech() && !f.isFinancial ? `<button type="button" onclick="openSmsModal('${escJsArg(f.customerId)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft SMS</button>` : ''}
+                        ${!isTech() ? `<button type="button" onclick="openExceptionEmailDraft('${escJsArg(f.id)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium cursor-pointer">Draft Email</button>` : ''}
+                        <button type="button" onclick="openCustomerInWorkspace('${escJsArg(f.customerId)}', 'all')" class="px-3 py-1 rounded-full border border-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white transition text-[12px] font-semibold cursor-pointer">Inspect &rarr;</button>
+                      </div>
                     </div>
                   `).join('') : ''}
 
@@ -1917,6 +1965,7 @@
                   const roLabel = e.linkedRoNumbers && e.linkedRoNumbers.length > 1
                     ? `ROs #${e.linkedRoNumbers.join(', #')}`
                     : (e.roNumber ? `RO #${e.roNumber}` : '');
+                  const canQuickEmail = !isTech() && e.channel !== 'internal_note';
                   return `
                     <div onclick="${cust ? `openCustomerInWorkspace('${escJsArg(cust.id)}', 'all')` : `state.deskFilter='review'; render()`}" class="p-4 sm:px-5 space-y-1.5 hover:bg-[#FAFAFA] transition cursor-pointer">
                       <div class="flex items-baseline justify-between gap-2">
@@ -1927,6 +1976,12 @@
                         ${escHtml(e.channelLabel)} ${roLabel ? `· ${escHtml(roLabel)}` : ''} ${cust ? `· ${escHtml(cust.primaryVehicle)}` : ''}
                       </div>
                       <p class="text-[13px] text-[#33363A] leading-relaxed line-clamp-2">${escHtml(redactForTech(e.summary))}</p>
+                      ${canQuickEmail ? `
+                        <div class="pt-1 flex items-center gap-3 text-[11.5px]">
+                          ${cust && e.scope === 'customer' ? `<button type="button" onclick="event.stopPropagation(); openSmsModal('${escJsArg(cust.id)}')" class="text-[#18442C] font-medium hover:underline cursor-pointer">Draft SMS</button>` : ''}
+                          <button type="button" onclick="event.stopPropagation(); openEventEmailDraft('${escJsArg(e.id)}')" class="text-[#006503] font-medium hover:underline cursor-pointer">Draft Email</button>
+                        </div>
+                      ` : ''}
                     </div>
                   `;
                 }).join('')}
@@ -2372,18 +2427,75 @@
       return { chars: septets, segments: septets <= 160 ? 1 : Math.ceil(septets / 153), encoding: 'GSM-7' };
     }
 
-    function buildSmsDraftForCustomer(cust) {
-      const firstName = cust.name.split(' ')[0];
+    function buildSmsPresetsForCustomer(cust) {
+      const firstName = (cust.name || 'there').replace(/\s*\(.*\)/, '').split(' ')[0];
+      const focusedRo = (state.activeView === 'workspace' && state.selectedCustomerId === cust.id && state.selectedRoFilter !== 'all')
+        ? cust.ros.find(r => r.id === state.selectedRoFilter)
+        : cust.ros.find(r => r.isOpen);
+      const ymm = focusedRo ? focusedRo.ymm : cust.primaryVehicle;
+
       if (cust.id === 'cust_chris') {
-        return `Hi Chris, ISSIMI Meccanica here - OEM GT3 clutch kit is in stock locally and the factory flywheel can be here in 2 business days if we lock it in before 3 PM today ($5,840 total installed). Want us to get those ordered for you?`;
+        return [
+          { label: 'Cutoff & ETA', text: `Hi Chris, ISSIMI Meccanica here - OEM GT3 clutch kit is in stock locally and the factory flywheel can be here in 2 business days if we lock it in before 3 PM today ($5,840 total installed). Want us to get those ordered for you?` },
+          { label: 'Estimate Approval', text: `Hi Chris, ISSIMI Meccanica - finalized your 2018 911 GT3 clutch & dual-mass flywheel estimate at $5,840 installed (includes the $600 teardown). Reply YES to approve so we can order parts today.` },
+          { label: 'Completion Window', text: `Hi Chris, once the factory GT3 flywheel lands from the warehouse, reassembly and road-test take ~1.5 days. Targeting mid-week pickup at 952 Bransten Rd!` }
+        ];
       }
       if (cust.id === 'cust_marcus') {
-        return `Hi Marcus, quick update from ISSIMI Meccanica on your 360 Challenge Stradale - Scuderia Hydraulics finished testing the rebuilt F1 actuator at 52 bar and overnighted it back to us today. We'll update you once it's back in the car.`;
+        return [
+          { label: 'Sublet Return Update', text: `Hi Marcus, quick update from ISSIMI Meccanica on your 360 Challenge Stradale - Scuderia Hydraulics finished testing the rebuilt F1 actuator at 52 bar and overnighted it back to us today. We'll update you once it's back in the car.` },
+          { label: 'Scope On Track', text: `Hi Marcus, ISSIMI Meccanica - your 360 Challenge Stradale (RO #1039) stays right on the approved $4,200 estimate with zero extras needed on the F1 actuator bench test.` },
+          { label: 'Pickup Window', text: `Hi Marcus, with the rebuilt F1 actuator landing tomorrow morning, your 360 CS should be bled, calibrated, and ready for pickup in ~48 hours. What day works best for you?` }
+        ];
+      }
+      if (cust.id === 'cust_elena' && focusedRo && focusedRo.id === 'ro_1050') {
+        return [
+          { label: 'Bay Status Update', text: `Hi Elena, ISSIMI Meccanica here - annual fluid service and chassis inspection on your 2020 AMG E63 S Wagon (RO #1050) are underway in the bay ($1,450 approved). Everything checked out clean!` },
+          { label: 'Ready for Pickup', text: `Hi Elena, your 2020 AMG E63 S Wagon (RO #1050) will be wrapped up and washed at 952 Bransten Rd late this afternoon. Let us know when you'd like to grab the keys.` },
+          { label: 'Both Cars Summary', text: `Hi Elena, quick ISSIMI update - your AMG E63 S annual service wraps up today, and Hagerty approved $7,820 initial auth on your 993 C4S while we clear the $630 bracket supplement.` }
+        ];
       }
       if (cust.id === 'cust_elena') {
-        return `Hi Elena, ISSIMI Meccanica here - Hagerty approved our full specialty labor rate and the OEM Porsche Classic oil cooler parts for your 993 C4S ($7,820 initial auth). Getting everything on order today!`;
+        return [
+          { label: 'Claim & Parts Update', text: `Hi Elena, ISSIMI Meccanica here - Hagerty approved our full specialty labor rate and the OEM Porsche Classic oil cooler parts for your 993 C4S ($7,820 initial auth). Getting everything on order today!` },
+          { label: 'Supplement Submitted', text: `Hi Elena, we sent the AC condenser bracket teardown photos to Hagerty today for the remaining $630 supplement on your 993 C4S (RO #1044). Nothing needed on your end.` },
+          { label: 'PPF & Schedule', text: `Hi Elena, Porsche Classic oil cooler parts for your 993 C4S arrive in 3 business days and front clip Xpel PPF is booked in Bay 2 right after reassembly.` }
+        ];
       }
-      return `Hi ${firstName}, following up from ISSIMI Meccanica regarding your ${cust.primaryVehicle}. Annual service runs ~$1,650 and interior switch refinishing turnaround is ~5 business days. Let us know what week works best to drop off!`;
+      return [
+        { label: 'Quote & Turnaround', text: `Hi ${firstName}, following up from ISSIMI Meccanica regarding your ${ymm}. Annual service runs ~$1,650 and interior switch refinishing turnaround is ~5 business days. Let us know what week works best to drop off!` },
+        { label: 'Drop-Off Scheduling', text: `Hi ${firstName}, ISSIMI Meccanica has bay openings next week at 952 Bransten Rd in San Carlos for your ${ymm}. Let us know what morning works best for drop-off!` },
+        { label: 'Status Check-In', text: `Hi ${firstName}, checking in from ISSIMI Meccanica on your ${ymm}${focusedRo ? ' (RO #' + focusedRo.number + ')' : ''}. Reply here or call us anytime with questions.` }
+      ];
+    }
+
+    function buildSmsDraftForCustomer(cust) {
+      return buildSmsPresetsForCustomer(cust)[0].text;
+    }
+
+    function renderSmsPresetPills(cust) {
+      const box = document.getElementById('smsPresetPills');
+      if (!box || !cust) return;
+      const presets = buildSmsPresetsForCustomer(cust);
+      box.innerHTML = presets.map((p, idx) => {
+        const active = idx === state.smsPresetIdx;
+        return `<button type="button" onclick="applySmsPreset(${idx})" class="px-2.5 py-1 rounded-full text-[11.5px] font-medium transition cursor-pointer ${active ? 'bg-[#1F1F1F] text-white' : 'bg-[#F2F2F2] text-[#61666B] hover:text-[#1F1F1F]'}">${escHtml(p.label)}</button>`;
+      }).join('');
+    }
+
+    function applySmsPreset(idx) {
+      const cust = state.customers.find(c => c.id === window.__smsTargetCustId);
+      if (!cust) return;
+      const presets = buildSmsPresetsForCustomer(cust);
+      const chosen = presets[idx] || presets[0];
+      state.smsPresetIdx = idx;
+      clearDirtyEscapeWarning();
+      document.getElementById('smsBody').value = chosen.text;
+      if (!state.smsUserEdited) {
+        state.modalBaseline.sms = chosen.text;
+      }
+      renderSmsPresetPills(cust);
+      updateSmsCharCount();
     }
 
     function openSmsModal(custId) {
@@ -2396,12 +2508,15 @@
       clearDirtyEscapeWarning();
       pushOverlay('smsModal');
       window.__smsTargetCustId = cust.id;
+      state.smsPresetIdx = 0;
+      state.smsUserEdited = false;
       const openRos = cust.ros.filter(r => r.isOpen);
       const isLead = !cust.shopmonkeyId;
       document.getElementById('smsModalSub').textContent = `${cust.name} · ${cust.phones[0]?.value || ''}${openRos.length > 0 ? ' · Shopmonkey RO #' + openRos.map(r => r.number).join(', #') : ' · Pre-RO Lead'}`;
-      const initialBody = buildSmsDraftForCustomer(cust);
+      const initialBody = buildSmsPresetsForCustomer(cust)[0].text;
       document.getElementById('smsBody').value = initialBody;
       state.modalBaseline.sms = initialBody;
+      renderSmsPresetPills(cust);
 
       const cap = document.getElementById('smsRouteCaption');
       if (cap) {
@@ -2418,7 +2533,7 @@
             <span class="text-[#61666B]">Pre-RO Lead (not yet in Shopmonkey):</span>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" ${isOfflineLan() ? 'disabled aria-disabled="true" title="Shop internet offline — dial from shop mobile"' : ''} onclick="closeSmsModal(true); dialHandset('${escJsArg(cust.name)}', '${escJsArg(cust.phones[0]?.value || '')}')" class="px-3 py-1 rounded-full border ${isOfflineLan() ? 'border-[#DFDFDF] text-[#5C6268] opacity-50 cursor-not-allowed' : 'border-[#1F1F1F] text-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white cursor-pointer'} text-[11.5px] font-semibold transition">Call Client</button>
-              ${cust.emails[0]?.value ? `<button type="button" onclick="const draft = document.getElementById('smsBody').value; closeSmsModal(true); openEmailModal('${escJsArg(cust.id)}', '${escJsArg(cust.emails[0].value)}', 'ISSIMI Meccanica — ${escJsArg(cust.primaryVehicle)}', draft, null, 'customer')" class="px-3 py-1 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[11.5px] font-medium cursor-pointer">Send Email Instead</button>` : ''}
+              ${cust.emails[0]?.value ? `<button type="button" onclick="closeSmsModal(true); openCustomerEmailDraft('${escJsArg(cust.id)}', '${escJsArg(cust.emails[0].value)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[11.5px] font-medium cursor-pointer">Send Email Instead</button>` : ''}
             </div>
           `;
         } else {
@@ -2443,9 +2558,8 @@
     function regenerateAiSmsDraft() {
       const cust = state.customers.find(c => c.id === window.__smsTargetCustId);
       if (!cust) return;
-      clearDirtyEscapeWarning();
-      document.getElementById('smsBody').value = buildSmsDraftForCustomer(cust);
-      updateSmsCharCount();
+      state.smsUserEdited = false;
+      applySmsPreset(0);
       if (isOfflineLan()) {
         showToast('Refreshed client-safe text draft from local repair order status.');
       }
@@ -2725,9 +2839,9 @@
                   </button>
                 `).join('')}
                 ${cust.emails.map(em => `
-                  <button type="button" onclick="openEmailModal('${escJsArg(cust.id)}', '${escJsArg(em.value)}', 'ISSIMI Meccanica Update', '', null, 'customer')" class="w-full flex items-center justify-between py-1 text-[13px] text-[#1F1F1F] hover:text-[#006503] transition group cursor-pointer text-left">
+                  <button type="button" onclick="openCustomerEmailDraft('${escJsArg(cust.id)}', '${escJsArg(em.value)}')" class="w-full flex items-center justify-between py-1 text-[13px] text-[#1F1F1F] hover:text-[#006503] transition group cursor-pointer text-left">
                     <span class="truncate">${escHtml(em.value)}</span>
-                    <span class="text-[11px] text-[#61666B] opacity-0 group-hover:opacity-100 transition shrink-0 ml-2">${isOfflineLan() ? 'Draft &nearr;' : 'Email &nearr;'}</span>
+                    <span class="text-[11px] text-[#61666B] opacity-0 group-hover:opacity-100 transition shrink-0 ml-2">${isOfflineLan() ? 'Draft &nearr;' : 'Draft Email &nearr;'}</span>
                   </button>
                 `).join('')}
               `}
@@ -2810,8 +2924,8 @@
                     <button type="button" onclick="openSmsModal('${escJsArg(cust.id)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
                       Draft SMS
                     </button>
-                    <button type="button" onclick="openEmailModal('${escJsArg(cust.id)}', '${escJsArg(cust.emails[0]?.value || '')}', 'ISSIMI Meccanica — ${escJsArg(cust.primaryVehicle)}', '', null, 'customer')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
-                      Email
+                    <button type="button" onclick="openCustomerEmailDraft('${escJsArg(cust.id)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                      Draft Email
                     </button>
                   ` : ''}
                   <button type="button" onclick="openWalkInModal('${escJsArg(cust.id)}')" class="px-3 py-1.5 rounded-full border border-[#DFDFDF] hover:border-[#1F1F1F] text-[12px] text-[#1F1F1F] font-medium transition cursor-pointer">
@@ -2977,9 +3091,12 @@
                               </div>
                               <button type="button" onclick="openSubletInBoard('${escJsArg(s.id)}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 cursor-pointer ${s.isAttention ? 'border-[#785900] text-[#785900]' : 'border-[#18442C] text-[#18442C] bg-[#F2F7F4]'}">${escHtml(s.stage)} &nearr;</button>
                             </div>
-                            <div class="flex items-center justify-between text-[12px] text-[#61666B]">
+                            <div class="flex items-center justify-between gap-2 text-[12px] text-[#61666B]">
                               <span class="truncate mr-2">${escHtml(s.logistics)}</span>
-                              ${!isTech() ? `<span class="font-semibold text-[#1F1F1F] shrink-0">${escHtml(fmtMoney(s.finalCostCents != null ? s.finalCostCents : s.quotedCostCents))}</span>` : ''}
+                              <div class="flex items-center gap-2.5 shrink-0">
+                                ${!isTech() ? `<button type="button" onclick="openSubletEmailDraft('${escJsArg(s.id)}')" class="text-[11.5px] text-[#006503] font-medium hover:underline cursor-pointer">Email Supplier</button>` : ''}
+                                ${!isTech() ? `<span class="font-semibold text-[#1F1F1F]">${escHtml(fmtMoney(s.finalCostCents != null ? s.finalCostCents : s.quotedCostCents))}</span>` : ''}
+                              </div>
                             </div>
                             ${pendingProp ? `
                               <div class="p-2.5 rounded bg-[#F4F9F5] border border-[#18442C]/25 space-y-2 text-[12px]">
@@ -3018,7 +3135,10 @@
                           <span class="font-semibold text-[#1F1F1F]">${escHtml(a.carrier)}</span>
                           <span class="bg-[#18442C] text-white text-[11px] px-2 py-0.5 rounded-[4px] font-mono shrink-0">${escHtml(a.authCode)}</span>
                         </div>
-                        <div class="text-[12.5px] text-[#61666B]">Claim ${escHtml(a.claimNumber)}${!isTech() ? ' · ' + escHtml(a.adjuster) : ''}</div>
+                        <div class="flex items-center justify-between gap-2 text-[12.5px] text-[#61666B]">
+                          <span>Claim ${escHtml(a.claimNumber)}${!isTech() ? ' · ' + escHtml(a.adjuster) : ''}</span>
+                          ${!isTech() ? `<button type="button" onclick="openClaimAuthEmailDraft('${escJsArg(a.id)}')" class="text-[11.5px] text-[#006503] font-medium hover:underline cursor-pointer shrink-0">Email Adjuster</button>` : ''}
+                        </div>
                         ${isTech()
                           ? `<div class="text-[12.5px] text-[#1F1F1F]">Approved Labor: <strong>${escHtml(a.approvedHours)} hrs</strong> <span class="text-[#5C6268]">· Auth ${escHtml(a.authCode)}</span></div>`
                           : `<div class="text-[13px] text-[#1F1F1F]">
@@ -3057,6 +3177,7 @@
         if (linkedSub && linkedSub.email) return linkedSub.email;
         const actorLow = String(e.actor || '').toLowerCase();
         const org = state.organizations.find(o => actorLow.includes(o.name.toLowerCase().split(' ')[0]));
+        if (org && org.email) return org.email;
         if (org && org.domain) {
           return (e.scope === 'insurance' ? 'claims@' : 'parts@') + org.domain;
         }
@@ -3127,7 +3248,7 @@
             ` : ''}
 
             ${e.channel === 'direct_email' && replyTargetEmail && !isTech() ? `
-              <button type="button" onclick="openEmailModal('${escJsArg(cust ? cust.id : '')}', '${escJsArg(replyTargetEmail)}', '${escJsArg(replySubject)}', '', '${escJsArg(e.subletId || '')}', '${escJsArg(e.scope || 'customer')}')" class="text-[#61666B] hover:text-[#1F1F1F] underline cursor-pointer">
+              <button type="button" onclick="openEventEmailDraft('${escJsArg(e.id)}')" class="text-[#006503] font-medium hover:underline cursor-pointer">
                 Reply to ${escHtml(replyTargetEmail)}
               </button>
             ` : ''}
@@ -4090,12 +4211,15 @@
                               <button type="button" ${isOfflineLan() ? 'disabled aria-disabled="true"' : ''} title="${isOfflineLan() ? 'Shop internet offline — dial from shop mobile' : 'Call supplier on desk handset'}" onclick="dialHandset('${escJsArg(s.vendorName + ' (' + s.contact + ')')}', '${escJsArg(s.phone)}', 'Sublet: ${escJsArg(s.title)}')" class="px-3.5 py-1.5 rounded-full border ${isOfflineLan() ? 'border-[#DFDFDF] text-[#5C6268] opacity-55 cursor-not-allowed' : 'border-[#1F1F1F] text-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white cursor-pointer'} text-[12px] font-semibold transition">
                                 Call ${escHtml(s.contact.split(' ')[0])} · ${escHtml(s.phone)}
                               </button>
-                              <button type="button" onclick="openEmailModal('${escJsArg(s.customerId || '')}', '${escJsArg(s.email)}', 'ISSIMI Sublet — ${escJsArg(s.vehicleYmm)} (${escJsArg(s.title)})', '', '${escJsArg(s.id)}', 'vendor')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                              <button type="button" onclick="openSubletEmailDraft('${escJsArg(s.id)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
                                 Email Supplier
                               </button>
                               ${cust ? `
                                 <button type="button" onclick="openSmsModal('${escJsArg(cust.id)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
-                                  Draft Client Text Update
+                                  Draft Client SMS
+                                </button>
+                                <button type="button" onclick="openCustomerEmailDraft('${escJsArg(cust.id)}')" class="px-3.5 py-1.5 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[12px] font-medium transition cursor-pointer">
+                                  Draft Client Email
                                 </button>
                               ` : ''}
                             </div>
@@ -4135,17 +4259,162 @@
     }
 
     // =========================================================================
-    // SLIDE-OVER PARTNERS DIRECTORY DRAWER (Full Add/Edit CRUD + Policy Toggles)
+    // SLIDE-OVER PARTNERS DIRECTORY DRAWER (Instant Search + Category Filters + CRUD)
     // =========================================================================
+    function getPartnerOrgType(o) {
+      if (o.orgType) return o.orgType;
+      const cat = String(o.category || '').toLowerCase();
+      if (/insurance|warranty|claim|adjuster/.test(cat)) return 'insurance_warranty';
+      if (/sublet|ppf|film|ceramic|speedo|gauge|refinish|hydraul|machine|specialist|paint|body|upholster/.test(cat)) return 'sublet_specialist';
+      return 'parts_supplier';
+    }
+
+    function doesOrgNameMatch(orgName, targetName) {
+      const a = String(orgName || '').toLowerCase().trim();
+      const b = String(targetName || '').toLowerCase().trim();
+      if (!a || !b) return false;
+      if (a.includes(b) || b.includes(a)) return true;
+      const firstWord = a.split(/\s+/)[0];
+      return firstWord.length >= 3 && b.includes(firstWord);
+    }
+
+    function getPartnerActiveWorkSummary(o) {
+      const sublets = state.subletJobs.filter(s =>
+        !['Back at ISSIMI', 'Completed', 'Canceled'].includes(s.stage) &&
+        ((o.domain && s.email && s.email.toLowerCase().endsWith(o.domain.toLowerCase())) || doesOrgNameMatch(o.name, s.vendorName))
+      );
+      const quotes = state.vendorQuotes.filter(q =>
+        q.status !== 'declined' && doesOrgNameMatch(o.name, q.vendorName)
+      );
+      const auths = state.warrantyAuths.filter(a =>
+        doesOrgNameMatch(o.name, a.carrier)
+      );
+      const total = sublets.length + quotes.length + auths.length;
+      if (total === 0) return { count: 0, label: '', sublet: null, quotes: [], auth: null, customerId: null, roId: null };
+
+      const roNums = new Set();
+      let hasPreRo = false;
+      sublets.forEach(s => { if (s.roNumber) roNums.add('#' + s.roNumber); else hasPreRo = true; });
+      quotes.forEach(q => {
+        const ro = getAllOpenRos().find(r => r.id === q.roId);
+        if (ro) roNums.add('#' + ro.number);
+      });
+      auths.forEach(a => {
+        const ro = getAllOpenRos().find(r => r.id === a.roId);
+        if (ro) roNums.add('#' + ro.number);
+      });
+
+      const parts = [];
+      if (sublets.length > 0) parts.push(`${sublets.length} sublet${sublets.length > 1 ? 's' : ''}`);
+      if (quotes.length > 0 && !isTech()) parts.push(`${quotes.length} quote${quotes.length > 1 ? 's' : ''}`);
+      if (auths.length > 0) parts.push(`${auths.length} claim${auths.length > 1 ? 's' : ''}`);
+      if (parts.length === 0) return { count: 0, label: '', sublet: null, quotes: [], auth: null, customerId: null, roId: null };
+
+      const roSuffix = roNums.size > 0
+        ? ` · RO ${Array.from(roNums).join(', ')}`
+        : (hasPreRo ? ' · Pre-RO' : '');
+
+      const primaryCustId = sublets[0]?.customerId || auths[0]?.customerId || quotes[0]?.customerId || null;
+      const primaryRoId = sublets[0]?.roId || auths[0]?.roId || quotes[0]?.roId || null;
+      return {
+        count: total,
+        label: `Active: ${parts.join(', ')}${roSuffix}`,
+        sublet: sublets[0] || null,
+        quotes,
+        auth: auths[0] || null,
+        customerId: primaryCustId,
+        roId: primaryRoId
+      };
+    }
+
+    function resolvePartnerEmail(o) {
+      if (o.email) return o.email;
+      if (o.domain) {
+        const t = getPartnerOrgType(o);
+        return (t === 'insurance_warranty' ? 'claims@' : t === 'parts_supplier' ? 'parts@' : 'service@') + o.domain;
+      }
+      return 'partner@vendor.com';
+    }
+
+    function matchesPartnerSearch(o, rawQuery) {
+      const q = String(rawQuery || '').trim().toLowerCase();
+      if (!q) return true;
+      const phoneDigits = String(o.phone || '').replace(/\D/g, '');
+      const haystack = [
+        o.name,
+        o.contact,
+        o.category,
+        o.specialty || '',
+        o.phone || '',
+        phoneDigits,
+        o.ext ? 'ext ' + o.ext : '',
+        resolvePartnerEmail(o),
+        o.domain || '',
+        !isTech() ? (o.account || '') : ''
+      ].join(' ').toLowerCase();
+      const tokens = q.split(/\s+/).filter(Boolean);
+      return tokens.every(tok => {
+        const tokDigits = tok.replace(/\D/g, '');
+        return haystack.includes(tok) || (tokDigits.length >= 3 && phoneDigits.includes(tokDigits));
+      });
+    }
+
+    function syncPartnerSearchInputUI() {
+      const inp = document.getElementById('partnersSearchInput');
+      if (inp && document.activeElement !== inp && inp.value !== state.partnerSearchQuery) {
+        inp.value = state.partnerSearchQuery;
+      }
+      const clr = document.getElementById('partnersSearchClearBtn');
+      if (clr) clr.classList.toggle('hidden', !state.partnerSearchQuery);
+    }
+
+    function handlePartnerSearchInput(val) {
+      state.partnerSearchQuery = String(val || '');
+      const clr = document.getElementById('partnersSearchClearBtn');
+      if (clr) clr.classList.toggle('hidden', !state.partnerSearchQuery);
+      renderPartnersDrawer();
+    }
+
+    function clearPartnerSearch() {
+      state.partnerSearchQuery = '';
+      const inp = document.getElementById('partnersSearchInput');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      const clr = document.getElementById('partnersSearchClearBtn');
+      if (clr) clr.classList.add('hidden');
+      renderPartnersDrawer();
+    }
+
+    function setPartnerCategoryFilter(cat) {
+      state.partnerCategoryFilter = cat;
+      renderPartnersDrawer();
+    }
+
+    function resetPartnerFilters() {
+      state.partnerSearchQuery = '';
+      state.partnerCategoryFilter = 'all';
+      const inp = document.getElementById('partnersSearchInput');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      const clr = document.getElementById('partnersSearchClearBtn');
+      if (clr) clr.classList.add('hidden');
+      renderPartnersDrawer();
+    }
+
     function openPartnersDrawer() {
       clearDirtyEscapeWarning();
       pushOverlay('partnersDrawer');
       state.partnersDrawerOpen = true;
       document.getElementById('partnersDrawer').classList.remove('hidden');
+      syncPartnerSearchInputUI();
       renderPartnersDrawer();
       setTimeout(() => {
-        const firstBtn = document.querySelector('#partnersDrawer button:not([disabled])');
-        firstBtn?.focus();
+        const searchInp = document.getElementById('partnersSearchInput');
+        if (searchInp) searchInp.focus();
       }, 30);
     }
 
@@ -4155,8 +4424,10 @@
       return Boolean(
         document.getElementById('newOrgName')?.value.trim() ||
         document.getElementById('newOrgCat')?.value.trim() ||
+        document.getElementById('newOrgSpecialty')?.value.trim() ||
         document.getElementById('newOrgPhone')?.value.trim() ||
         document.getElementById('newOrgExt')?.value.trim() ||
+        document.getElementById('newOrgEmail')?.value.trim() ||
         document.getElementById('newOrgContact')?.value.trim() ||
         document.getElementById('newOrgDomain')?.value.trim() ||
         document.getElementById('newOrgAcct')?.value.trim()
@@ -4217,10 +4488,19 @@
         return;
       }
       const name = document.getElementById('newOrgName')?.value.trim();
-      const cat = document.getElementById('newOrgCat')?.value.trim() || 'Specialty Partner';
+      const orgType = document.getElementById('newOrgType')?.value || 'sublet_specialist';
+      const defaultCat = orgType === 'parts_supplier' ? 'Parts Supplier' : orgType === 'insurance_warranty' ? 'Insurance / Warranty' : 'Specialty Sublet';
+      const cat = document.getElementById('newOrgCat')?.value.trim() || defaultCat;
+      const specialty = document.getElementById('newOrgSpecialty')?.value.trim() || '';
       const phone = document.getElementById('newOrgPhone')?.value.trim() || '(650) 555-0100';
       const ext = document.getElementById('newOrgExt')?.value.trim() || '';
-      const domain = (document.getElementById('newOrgDomain')?.value || '').trim().toLowerCase();
+      const rawEmail = (document.getElementById('newOrgEmail')?.value || '').trim().toLowerCase();
+      let domain = (document.getElementById('newOrgDomain')?.value || '').trim().toLowerCase();
+      if (!domain && rawEmail.includes('@')) {
+        const candDom = rawEmail.split('@')[1];
+        const freemailCheck = ['gmail.com', 'yahoo.com', 'icloud.com', 'outlook.com', 'hotmail.com', 'aol.com'];
+        if (!freemailCheck.includes(candDom)) domain = candDom;
+      }
       const acct = document.getElementById('newOrgAcct')?.value.trim() || 'NET-30';
       const contact = document.getElementById('newOrgContact')?.value.trim() || 'Wholesale Desk';
       const hasIvr = !!document.getElementById('newOrgIvr')?.checked;
@@ -4231,16 +4511,20 @@
       }
       const freemail = ['gmail.com', 'yahoo.com', 'icloud.com', 'outlook.com', 'hotmail.com', 'aol.com'];
       if (domain && freemail.includes(domain)) {
-        showToast(`Blocked personal email domain "${domain}" — use a company domain or leave blank.`);
+        showToast(`Blocked personal email domain "${domain}" - use a company domain or leave blank.`);
         return;
       }
 
+      const email = rawEmail || (domain ? `${orgType === 'insurance_warranty' ? 'claims' : 'service'}@${domain}` : '');
       state.organizations.unshift({
         id: 'org_' + Date.now(),
+        orgType,
         name,
         category: cat,
+        specialty,
         phone,
         ext,
+        email,
         domain,
         account: acct,
         contact: ext ? `${contact} · Ext ${ext}` : contact,
@@ -4258,13 +4542,54 @@
       if (!box) return;
       const addBtn = document.getElementById('partnersAddBtn');
       if (addBtn) addBtn.classList.toggle('hidden', isTech());
+      syncPartnerSearchInputUI();
+
+      // Compute live category counts across search-matched partners
+      const searchMatched = state.organizations.filter(o => matchesPartnerSearch(o, state.partnerSearchQuery));
+      const workByOrgId = {};
+      state.organizations.forEach(o => { workByOrgId[o.id] = getPartnerActiveWorkSummary(o); });
+
+      const partsCount   = searchMatched.filter(o => getPartnerOrgType(o) === 'parts_supplier').length;
+      const subletsCount = searchMatched.filter(o => getPartnerOrgType(o) === 'sublet_specialist').length;
+      const claimsCount  = searchMatched.filter(o => getPartnerOrgType(o) === 'insurance_warranty').length;
+      const activeCount  = searchMatched.filter(o => workByOrgId[o.id]?.count > 0).length;
+
+      const pillsBox = document.getElementById('partnersFilterPills');
+      if (pillsBox) {
+        const pills = [
+          { id: 'all', label: `All (${searchMatched.length})` },
+          { id: 'parts_supplier', label: `Parts Suppliers (${partsCount})` },
+          { id: 'sublet_specialist', label: `Sublets & Specialists (${subletsCount})` },
+          { id: 'insurance_warranty', label: `Insurance & Warranty (${claimsCount})` },
+          { id: 'active_jobs', label: `Active Jobs (${activeCount})` }
+        ];
+        pillsBox.innerHTML = pills.map(p => {
+          const active = state.partnerCategoryFilter === p.id;
+          return `<button type="button" onclick="setPartnerCategoryFilter('${escJsArg(p.id)}')" class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition cursor-pointer ${active ? 'bg-[#1F1F1F] text-white' : 'bg-white border border-[#DFDFDF] text-[#61666B] hover:text-[#1F1F1F]'}">${escHtml(p.label)}</button>`;
+        }).join('');
+      }
+
+      const filteredOrgs = searchMatched.filter(o => {
+        if (state.partnerCategoryFilter === 'all') return true;
+        if (state.partnerCategoryFilter === 'active_jobs') return workByOrgId[o.id]?.count > 0;
+        return getPartnerOrgType(o) === state.partnerCategoryFilter;
+      });
+
       box.innerHTML = `
         ${state.partnerAddOpen && !isTech() ? `
           <div class="p-4 rounded-[8px] bg-[#F8F8F8] border border-[#DFDFDF] space-y-3 text-[12.5px]">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-[#18442C]">New Supplier / Sublet / Insurer</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input id="newOrgName" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Organization Name" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
-              <input id="newOrgCat" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Category (e.g. Sublet Machine Shop)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <select id="newOrgType" onchange="clearDirtyEscapeWarning()" class="max-w-full bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5">
+                <option value="parts_supplier">Parts Supplier</option>
+                <option value="sublet_specialist" selected>Sublet &amp; Specialist</option>
+                <option value="insurance_warranty">Insurance &amp; Warranty</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="newOrgCat" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Label (e.g. Sublet Machine Shop)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <input id="newOrgSpecialty" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Specialty / tags (e.g. Air-cooled heads)" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
             </div>
             <div class="grid grid-cols-3 gap-2.5">
               <input id="newOrgPhone" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Phone number" class="col-span-2 bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
@@ -4272,9 +4597,10 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input id="newOrgContact" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Rep Name" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
-              <input id="newOrgDomain" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Company domain" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
+              <input id="newOrgEmail" type="email" oninput="clearDirtyEscapeWarning()" placeholder="Direct email" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
               <input id="newOrgAcct" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Account #" class="bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
             </div>
+            <input id="newOrgDomain" type="text" oninput="clearDirtyEscapeWarning()" placeholder="Company domain for auto-matching (optional, e.g. paspeedo.com)" class="w-full bg-white border border-[#DFDFDF] rounded-[6px] px-3 py-1.5" />
             <label class="flex items-center gap-2 cursor-pointer">
               <input id="newOrgIvr" type="checkbox" checked onchange="clearDirtyEscapeWarning()" class="accent-[#006503]" />
               <span>${state.devMode
@@ -4288,41 +4614,63 @@
           </div>
         ` : ''}
 
-        <div class="divide-y divide-[#EDEDED] border border-[#EDEDED] rounded-[8px] bg-white">
-          ${state.organizations.map(o => {
-            const recLabel = o.recordCalls ? 'Call Recording: On' : 'Call Recording: Off';
-            const holdLabel = state.devMode
-              ? (o.hasIvrHold ? 'Mode B: IVR / Hold Gate' : 'Mode A: Auto-Disclose')
-              : (o.hasIvrHold ? 'Hold for Live Rep' : 'Auto-Record Calls');
-            return `
-              <div class="p-4 space-y-2 hover:bg-[#FAFAFA] transition">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="text-[14px] font-semibold text-[#1F1F1F]">${escHtml(o.name)} <span class="font-normal text-[12px] text-[#61666B]">· ${escHtml(o.category)}</span></div>
-                    <div class="text-[12.5px] text-[#61666B]">${escHtml(o.contact)} · ${escHtml(o.phone)}${o.ext ? ' ext ' + escHtml(o.ext) : ''}${!isTech() ? ' · Acct ' + escHtml(o.account) : ''}</div>
+        ${filteredOrgs.length === 0 ? `
+          <div class="py-12 px-4 text-center border border-[#EDEDED] rounded-[8px] bg-white space-y-3">
+            <div class="text-[14px] font-medium text-[#1F1F1F]">No matching partners</div>
+            <div class="text-[12.5px] text-[#61666B]">No external suppliers, sublet specialists, or adjusters matched your current search or filter.</div>
+            <button type="button" onclick="resetPartnerFilters()" class="px-3.5 py-1.5 rounded-full border border-[#1F1F1F] text-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white text-[12px] font-semibold transition cursor-pointer">
+              Clear filters
+            </button>
+          </div>
+        ` : `
+          <div class="divide-y divide-[#EDEDED] border border-[#EDEDED] rounded-[8px] bg-white">
+            ${filteredOrgs.map(o => {
+              const recLabel = o.recordCalls ? 'Call Recording: On' : 'Call Recording: Off';
+              const holdLabel = state.devMode
+                ? (o.hasIvrHold ? 'Mode B: IVR / Hold Gate' : 'Mode A: Auto-Disclose')
+                : (o.hasIvrHold ? 'Hold for Live Rep' : 'Auto-Record Calls');
+              const partnerEmail = resolvePartnerEmail(o);
+              const activeWork = workByOrgId[o.id];
+              return `
+                <div class="p-4 space-y-2 hover:bg-[#FAFAFA] transition">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 space-y-0.5">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[14px] font-semibold text-[#1F1F1F]">${escHtml(o.name)}</span>
+                        <span class="font-normal text-[12px] text-[#61666B]">· ${escHtml(o.category)}</span>
+                        ${activeWork && activeWork.label ? `<span class="px-2 py-0.5 rounded-full bg-[#F2F7F4] border border-[#18442C]/25 text-[#18442C] text-[10.5px] font-semibold">${escHtml(activeWork.label)}</span>` : ''}
+                      </div>
+                      <div class="text-[12.5px] text-[#61666B]">${escHtml(o.contact)} · ${escHtml(o.phone)}${o.ext ? ' ext ' + escHtml(o.ext) : ''}${partnerEmail ? ' · ' + escHtml(partnerEmail) : ''}${!isTech() ? ' · Acct ' + escHtml(o.account) : ''}</div>
+                      ${o.specialty ? `<div class="text-[12px] text-[#5C6268]">${escHtml(o.specialty)}</div>` : ''}
+                    </div>
+                    ${!isTech() ? `
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" ${isOfflineLan() ? 'disabled aria-disabled="true"' : ''} title="${isOfflineLan() ? 'Shop internet offline — dial from shop mobile' : 'Call on desk phone'}" onclick="dialHandset('${escJsArg(o.name)}', '${escJsArg(o.phone + (o.ext ? ' ext ' + o.ext : ''))}', '${escJsArg(o.category)}')" class="px-3 py-1 rounded-full border ${isOfflineLan() ? 'border-[#DFDFDF] text-[#5C6268] opacity-55 cursor-not-allowed' : 'border-[#1F1F1F] text-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white cursor-pointer'} text-[11.5px] font-semibold transition">
+                          Call${o.ext ? (state.devMode ? ' + DTMF' : ' · Ext ' + escHtml(o.ext)) : ''}
+                        </button>
+                        <button type="button" onclick="openPartnerEmailModal('${escJsArg(o.id)}')" class="px-3 py-1 rounded-full border border-[#DFDFDF] bg-white hover:border-[#1F1F1F] text-[#1F1F1F] text-[11.5px] font-medium transition cursor-pointer">
+                          Email
+                        </button>
+                      </div>
+                    ` : ''}
                   </div>
-                  ${!isTech() ? `
-                    <button type="button" ${isOfflineLan() ? 'disabled aria-disabled="true"' : ''} title="${isOfflineLan() ? 'Shop internet offline — dial from shop mobile' : 'Call on desk phone'}" onclick="dialHandset('${escJsArg(o.name)}', '${escJsArg(o.phone + (o.ext ? ' ext ' + o.ext : ''))}', '${escJsArg(o.category)}')" class="px-3 py-1 rounded-full border ${isOfflineLan() ? 'border-[#DFDFDF] text-[#5C6268] opacity-55 cursor-not-allowed' : 'border-[#1F1F1F] text-[#1F1F1F] hover:bg-[#1F1F1F] hover:text-white cursor-pointer'} text-[11.5px] font-semibold transition shrink-0">
-                      Call${o.ext ? (state.devMode ? ' + DTMF' : ' · Ext ' + escHtml(o.ext)) : ''}
-                    </button>
-                  ` : ''}
+                  <div class="flex flex-wrap items-center gap-2 text-[11.5px]">
+                    ${isTech()
+                      ? `<span class="px-2.5 py-0.5 rounded-full border ${o.recordCalls ? 'border-[#18442C]/30 bg-[#F2F7F4] text-[#18442C]' : 'border-[#DFDFDF] text-[#61666B]'}">${escHtml(recLabel)}</span>
+                         <span class="px-2.5 py-0.5 rounded-full border ${o.hasIvrHold ? 'border-[#785900]/40 bg-[#FFFBEB] text-[#785900]' : 'border-[#DFDFDF] text-[#61666B]'}">${escHtml(holdLabel)}</span>`
+                      : `<button type="button" onclick="togglePartnerPolicy('${escJsArg(o.id)}', 'recordCalls')" class="px-2.5 py-0.5 rounded-full border cursor-pointer ${o.recordCalls ? 'border-[#18442C]/30 bg-[#F2F7F4] text-[#18442C]' : 'border-[#DFDFDF] text-[#61666B]'}">
+                           ${escHtml(recLabel)}
+                         </button>
+                         <button type="button" onclick="togglePartnerPolicy('${escJsArg(o.id)}', 'hasIvrHold')" class="px-2.5 py-0.5 rounded-full border cursor-pointer ${o.hasIvrHold ? 'border-[#785900]/40 bg-[#FFFBEB] text-[#785900]' : 'border-[#DFDFDF] text-[#61666B]'}">
+                           ${escHtml(holdLabel)}
+                         </button>`
+                    }
+                  </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 text-[11.5px]">
-                  ${isTech()
-                    ? `<span class="px-2.5 py-0.5 rounded-full border ${o.recordCalls ? 'border-[#18442C]/30 bg-[#F2F7F4] text-[#18442C]' : 'border-[#DFDFDF] text-[#61666B]'}">${escHtml(recLabel)}</span>
-                       <span class="px-2.5 py-0.5 rounded-full border ${o.hasIvrHold ? 'border-[#785900]/40 bg-[#FFFBEB] text-[#785900]' : 'border-[#DFDFDF] text-[#61666B]'}">${escHtml(holdLabel)}</span>`
-                    : `<button type="button" onclick="togglePartnerPolicy('${escJsArg(o.id)}', 'recordCalls')" class="px-2.5 py-0.5 rounded-full border cursor-pointer ${o.recordCalls ? 'border-[#18442C]/30 bg-[#F2F7F4] text-[#18442C]' : 'border-[#DFDFDF] text-[#61666B]'}">
-                         ${escHtml(recLabel)}
-                       </button>
-                       <button type="button" onclick="togglePartnerPolicy('${escJsArg(o.id)}', 'hasIvrHold')" class="px-2.5 py-0.5 rounded-full border cursor-pointer ${o.hasIvrHold ? 'border-[#785900]/40 bg-[#FFFBEB] text-[#785900]' : 'border-[#DFDFDF] text-[#61666B]'}">
-                         ${escHtml(holdLabel)}
-                       </button>`
-                  }
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
+              `;
+            }).join('')}
+          </div>
+        `}
       `;
     }
 
@@ -4648,7 +4996,496 @@
       showToast('Walk-in saved to timeline.');
     }
 
-    function openEmailModal(custId, toAddr, subj, prefillBody, subletId, explicitScope) {
+    // =========================================================================
+    // CONTEXTUAL EMAIL DRAFTER (Zero Blank Subject/Body + Scope-Aware Presets)
+    // =========================================================================
+    window.__emailPresets = [];
+
+    function sanitizeDraftDashes(s) {
+      return String(s || '').replace(/\s*[\u2014\u2013]\s*/g, ' - ');
+    }
+
+    function buildEmailPresetsForContext(ctx) {
+      const scope = ctx.scope || 'customer';
+      const toAddr = ctx.toAddr || '';
+      const addrDomain = String(toAddr).split('@')[1]?.toLowerCase() || '';
+
+      const cust = ctx.custId ? state.customers.find(c => c.id === ctx.custId) : null;
+      const sub = ctx.subletId ? state.subletJobs.find(s => s.id === ctx.subletId) : null;
+      const org = ctx.orgId
+        ? state.organizations.find(o => o.id === ctx.orgId)
+        : state.organizations.find(o =>
+            (toAddr && o.email && o.email.toLowerCase() === toAddr.toLowerCase()) ||
+            (addrDomain && o.domain && o.domain.toLowerCase() === addrDomain) ||
+            (sub && doesOrgNameMatch(o.name, sub.vendorName))
+          );
+
+      // -----------------------------------------------------------------------
+      // SCOPE 1: INSURANCE & EXTENDED WARRANTY (Claims / Supplements / Auths)
+      // -----------------------------------------------------------------------
+      if (scope === 'insurance') {
+        const auth = (ctx.authId ? state.warrantyAuths.find(a => a.id === ctx.authId) : null) ||
+          (ctx.roId ? state.warrantyAuths.find(a => a.roId === ctx.roId) : null) ||
+          (cust ? state.warrantyAuths.find(a => a.customerId === cust.id) : null) ||
+          (org ? state.warrantyAuths.find(a => doesOrgNameMatch(oName(org), a.carrier)) : null);
+
+        function oName(o) { return o ? o.name : ''; }
+
+        const authCust = cust || (auth ? state.customers.find(c => c.id === auth.customerId) : null);
+        const authRo = auth
+          ? (authCust?.ros.find(r => r.id === auth.roId) || getAllOpenRos().find(r => r.id === auth.roId))
+          : (cust?.ros.find(r => r.isOpen) || null);
+        const adjFirst = ((auth?.adjuster || org?.contact || 'Claims Team').split(/[ ·(]/)[0] || 'Claims Team').trim();
+        const vehYmm = authRo ? authRo.ymm : (authCust ? authCust.primaryVehicle : 'client vehicle');
+        const roNum = authRo ? authRo.number : null;
+        const clientFull = authCust ? authCust.name.replace(/\s*\(.*\)/, '') : 'our client';
+
+        if (auth) {
+          const cleanNote = sanitizeDraftDashes((auth.supplementNote || '').replace(/\.$/, ''));
+          return {
+            contextTag: `Claims · ${auth.claimNumber} (${auth.authCode})`,
+            presets: [
+              {
+                label: 'Supplement Follow-Up',
+                subject: sanitizeDraftDashes(ctx.replySubject || `Claim ${auth.claimNumber} (${auth.authCode}) - ${vehYmm}${roNum ? ' (RO #' + roNum + ')' : ''} Supplement Approval`),
+                body: sanitizeDraftDashes(
+                  `Hi ${adjFirst},\nFollowing up on Claim ${auth.claimNumber} (${auth.authCode}) for ${clientFull}'s ${vehYmm}${roNum ? ' (ISSIMI RO #' + roNum + ')' : ''}.\n\n` +
+                  `${cleanNote ? `Per our claim notes (${cleanNote}), teardown documentation is attached for review.` : 'During teardown we documented additional impact damage requiring a supplement.'} ` +
+                  `Please confirm supplement authorization so we can include the remaining OEM components on today's parts order without holding up bay reassembly.\n\nThanks,\nISSIMI Meccanica\n952 Bransten Rd, San Carlos`
+                )
+              },
+              {
+                label: 'Initial Auth Request',
+                subject: sanitizeDraftDashes(`Claim ${auth.claimNumber} - ${vehYmm}${roNum ? ' (RO #' + roNum + ')' : ''} Teardown & Labor Authorization`),
+                body: sanitizeDraftDashes(
+                  `Hi ${adjFirst},\nSubmitting diagnostic teardown findings and OEM parts breakdown for ${clientFull}'s ${vehYmm}${roNum ? ' (ISSIMI RO #' + roNum + ')' : ''} under Claim ${auth.claimNumber}.\n\n` +
+                  `Labor is estimated at ${auth.approvedHours} hours at our $245/hr specialty European rate. Please reply with written authorization or let us know if an on-site inspection at 952 Bransten Rd is needed.\n\nThanks,\nISSIMI Meccanica`
+                )
+              },
+              {
+                label: 'Parts & Completion ETA',
+                subject: sanitizeDraftDashes(`Claim ${auth.claimNumber} (${auth.authCode}) - ${vehYmm} Repair Progress Update`),
+                body: sanitizeDraftDashes(
+                  `Hi ${adjFirst},\nQuick status update on Claim ${auth.claimNumber} (${auth.authCode}) for ${clientFull}'s ${vehYmm}${roNum ? ' (ISSIMI RO #' + roNum + ')' : ''} - approved OEM parts are on order and bay reassembly begins as soon as freight arrives.\n\n` +
+                  `We will forward final invoice documentation once road-test QC is complete.\n\nThanks,\nISSIMI Meccanica`
+                )
+              }
+            ]
+          };
+        }
+
+        return {
+          contextTag: `Claims · ${org ? org.name : 'Adjuster'}`,
+          presets: [
+            {
+              label: 'Contract Auth Request',
+              subject: sanitizeDraftDashes(ctx.replySubject || `ISSIMI Meccanica Repair Authorization Request${authCust ? ' - ' + vehYmm : ''}`),
+              body: sanitizeDraftDashes(
+                `Hi ${adjFirst},\nSubmitting diagnostic teardown findings from ISSIMI Meccanica (952 Bransten Rd, San Carlos)${authCust ? ` for ${clientFull}'s ${vehYmm}${roNum ? ' (RO #' + roNum + ')' : ''}` : ''} for coverage verification and repair authorization.\n\n` +
+                `Please reply with covered OEM components, approved labor hours at our $245/hr specialty rate, and your authorization number.\n\nThanks,\nISSIMI Meccanica`
+              )
+            },
+            {
+              label: 'Supplement Request',
+              subject: sanitizeDraftDashes(`ISSIMI Meccanica Teardown Supplement Request${roNum ? ' - RO #' + roNum : ''}`),
+              body: sanitizeDraftDashes(
+                `Hi ${adjFirst},\nFollowing up with additional teardown photos and part numbers uncovered during disassembly at ISSIMI Meccanica${roNum ? ` on RO #${roNum}` : ''}.\n\nPlease confirm updated authorization total so we can release the parts order today.\n\nThanks,\nISSIMI Meccanica`
+              )
+            },
+            {
+              label: 'Inspector Scheduling',
+              subject: sanitizeDraftDashes(`ISSIMI Meccanica Field Inspection Availability - San Carlos`),
+              body: sanitizeDraftDashes(
+                `Hi ${adjFirst},\nThe vehicle is disassembled on a lift at 952 Bransten Rd, San Carlos and ready for field inspection weekdays between 8:30 AM and 4:30 PM.\n\nLet us know what day your inspector plans to stop by.\n\nThanks,\nISSIMI Meccanica`
+              )
+            }
+          ]
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // SCOPE 2: VENDOR / SUPPLIER / SUBLET SPECIALIST
+      // -----------------------------------------------------------------------
+      if (scope === 'vendor') {
+        const activeSub = sub || (org ? state.subletJobs.find(s =>
+          !['Back at ISSIMI', 'Completed', 'Canceled'].includes(s.stage) &&
+          ((org.domain && s.email && s.email.toLowerCase().endsWith(org.domain.toLowerCase())) || doesOrgNameMatch(org.name, s.vendorName))
+        ) : null);
+
+        const activeQuotes = org
+          ? state.vendorQuotes.filter(q => q.status !== 'declined' && doesOrgNameMatch(org.name, q.vendorName) && (!ctx.roId || q.roId === ctx.roId))
+          : (ctx.roId ? state.vendorQuotes.filter(q => q.roId === ctx.roId && q.status !== 'declined') : []);
+
+        const repFirst = ((activeSub?.contact || org?.contact || 'Team').split(/[ ·(]/)[0] || 'Team').trim();
+        const acctLabel = org?.account || 'ISSIMI';
+
+        if (activeSub) {
+          const roRef = activeSub.roNumber ? ` (ISSIMI RO #${activeSub.roNumber})` : '';
+          const statusBody = activeSub.isAttention
+            ? `Hi ${repFirst},\nChecking in on our ${activeSub.vehicleYmm} sublet${roRef} - ${activeSub.title} (${activeSub.logistics}).\n\nOur board shows ${activeSub.etaLabel.toLowerCase()}. Can you confirm bench completion and runner delivery or return tracking today so we can lock in bay reassembly?\n\nThanks,\nISSIMI Meccanica\n952 Bransten Rd, San Carlos`
+            : activeSub.mode === 'onsite_specialist'
+              ? `Hi ${repFirst},\nConfirming bay schedule and vehicle prep for our ${activeSub.vehicleYmm}${roRef} - ${activeSub.title}.\n\nWe have you slated for ${activeSub.etaLabel} (${activeSub.logistics}). Let us know if your arrival window shifts.\n\nThanks,\nISSIMI Meccanica\n952 Bransten Rd, San Carlos`
+              : `Hi ${repFirst},\nFollowing up on our ${activeSub.vehicleYmm} sublet${roRef} - ${activeSub.title} (current stage: ${activeSub.stage}, ${activeSub.logistics}).\n\nPlease reply with return tracking, bench test notes, or final shop invoice for our RO file.\n\nThanks,\nISSIMI Meccanica\n952 Bransten Rd, San Carlos`;
+
+          return {
+            contextTag: `Sublet · ${activeSub.vendorName}${activeSub.roNumber ? ' · RO #' + activeSub.roNumber : ''}`,
+            presets: [
+              {
+                label: 'ETA & Status Check',
+                subject: sanitizeDraftDashes(ctx.replySubject || `ISSIMI Sublet - ${activeSub.vehicleYmm}${activeSub.roNumber ? ' (RO #' + activeSub.roNumber + ')' : ''} - ${activeSub.title}`),
+                body: sanitizeDraftDashes(statusBody)
+              },
+              {
+                label: 'Dispatch & Scope Confirm',
+                subject: sanitizeDraftDashes(`ISSIMI Sublet Scope Confirmation - ${activeSub.vehicleYmm}${activeSub.roNumber ? ' (RO #' + activeSub.roNumber + ')' : ''}`),
+                body: sanitizeDraftDashes(
+                  `Hi ${repFirst},\nConfirming work scope on ${activeSub.vehicleYmm}${roRef}: ${activeSub.title}${activeSub.quotedCostCents ? ' at ' + fmtMoney(activeSub.quotedCostCents) + ' quoted shop cost' : ''}.\n\n` +
+                  `Please email the final shop invoice to service@issimi.com and reference ${activeSub.roNumber ? 'RO #' + activeSub.roNumber : activeSub.vehicleYmm} on the tag.\n\nThanks,\nISSIMI Meccanica`
+                )
+              },
+              {
+                label: 'Quote & Turnaround',
+                subject: sanitizeDraftDashes(`ISSIMI Shop Turnaround Inquiry - ${activeSub.vehicleYmm}`),
+                body: sanitizeDraftDashes(
+                  `Hi ${repFirst},\nChecking current bench turnaround time and shop pricing for ${activeSub.vehicleYmm} - ${activeSub.title}.\n\nLet us know your earliest intake window.\n\nThanks,\nISSIMI Meccanica`
+                )
+              }
+            ]
+          };
+        }
+
+        if (activeQuotes.length > 0) {
+          const firstQ = activeQuotes[0];
+          const qCust = state.customers.find(c => c.id === firstQ.customerId) || cust;
+          const qRo = qCust?.ros.find(r => r.id === firstQ.roId) || getAllOpenRos().find(r => r.id === firstQ.roId);
+          const qVeh = qCust?.vehicles.find(v => !qRo?.vehicleId || v.id === qRo.vehicleId) || qCust?.vehicles[0];
+          const qLines = activeQuotes.map(q => `- ${q.partNumber}: ${q.description} (${fmtMoney(q.costCents)} shop · ${q.eta})`).join('\n');
+
+          return {
+            contextTag: `Supplier · ${org ? org.name : firstQ.vendorName}${qRo ? ' · RO #' + qRo.number : ''}`,
+            presets: [
+              {
+                label: 'Order & Cutoff Confirm',
+                subject: sanitizeDraftDashes(ctx.replySubject || `ISSIMI Parts Order (Acct ${acctLabel}) - Quote ${firstQ.ref}${qRo ? ' · RO #' + qRo.number : ''}`),
+                body: sanitizeDraftDashes(
+                  `Hi ${repFirst},\nFollowing up on Quote ${firstQ.ref} for our ${qRo ? qRo.ymm : (qCust?.primaryVehicle || 'shop car')}${qRo ? ' (ISSIMI RO #' + qRo.number + ')' : ''}:\n${qLines}\n\n` +
+                  `Please confirm stock hold and today's freight cutoff for delivery to 952 Bransten Rd, San Carlos under account ${acctLabel}.\n\nThanks,\nISSIMI Meccanica`
+                )
+              },
+              {
+                label: 'VIN Availability Check',
+                subject: sanitizeDraftDashes(`ISSIMI Wholesale Parts Quote (Acct ${acctLabel}) - ${qRo ? qRo.ymm : 'European Service'}`),
+                body: sanitizeDraftDashes(
+                  `Hi ${repFirst},\nRequesting wholesale cost, list price, and local vs warehouse ETA under account ${acctLabel} for ${qRo ? qRo.ymm : 'our bay car'}${qVeh?.vin && !qVeh.vin.startsWith('Pre-RO') ? ' (VIN ' + qVeh.vin + ')' : ''}.\n\n` +
+                  `Please reply with quote reference and freight cutoff.\n\nThanks,\nISSIMI Meccanica`
+                )
+              },
+              {
+                label: 'Delivery Runner ETA',
+                subject: sanitizeDraftDashes(`ISSIMI Delivery ETA Check - Account ${acctLabel}`),
+                body: sanitizeDraftDashes(
+                  `Hi ${repFirst},\nChecking parts truck / runner delivery window today to 952 Bransten Rd, San Carlos for ${activeQuotes.map(q => q.partNumber).join(', ')}.\n\nThanks,\nISSIMI Meccanica`
+                )
+              }
+            ]
+          };
+        }
+
+        return {
+          contextTag: `Partner · ${org ? org.name : (toAddr || 'Wholesale')}`,
+          presets: [
+            {
+              label: 'Quote & Availability',
+              subject: sanitizeDraftDashes(ctx.replySubject || `ISSIMI Meccanica Wholesale Quote Request - Acct ${acctLabel}`),
+              body: sanitizeDraftDashes(
+                `Hi ${repFirst},\nChecking wholesale pricing, stock availability, and delivery cutoff to 952 Bransten Rd, San Carlos under ISSIMI Meccanica account ${acctLabel}.\n\n` +
+                `Please reply with current stock status and quote reference.\n\nThanks,\nISSIMI Meccanica`
+              )
+            },
+            {
+              label: 'Delivery Status',
+              subject: sanitizeDraftDashes(`ISSIMI Meccanica Delivery Status - Acct ${acctLabel}`),
+              body: sanitizeDraftDashes(
+                `Hi ${repFirst},\nChecking dispatch status and runner ETA to 952 Bransten Rd, San Carlos under account ${acctLabel}.\n\nThanks,\nISSIMI Meccanica`
+              )
+            },
+            {
+              label: 'Core / RMA Pickup',
+              subject: sanitizeDraftDashes(`ISSIMI Meccanica Core / Return Tag Request - Acct ${acctLabel}`),
+              body: sanitizeDraftDashes(
+                `Hi ${repFirst},\nRequesting a core / return pickup tag for our next delivery stop at 952 Bransten Rd under account ${acctLabel}.\n\nThanks,\nISSIMI Meccanica`
+              )
+            }
+          ]
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // SCOPE 3: CUSTOMER (Client-Safe Plain-Text Voice · ZERO Wholesale Costs!)
+      // -----------------------------------------------------------------------
+      const targetCust = cust || state.customers[0];
+      const firstName = (targetCust.name || 'there').replace(/\s*\(.*\)/, '').split(' ')[0];
+      const focusedRo = ctx.roId
+        ? targetCust.ros.find(r => r.id === ctx.roId)
+        : ((state.activeView === 'workspace' && state.selectedCustomerId === targetCust.id && state.selectedRoFilter !== 'all')
+            ? targetCust.ros.find(r => r.id === state.selectedRoFilter)
+            : targetCust.ros.find(r => r.isOpen));
+      const ymm = focusedRo ? focusedRo.ymm : targetCust.primaryVehicle;
+      const roTag = focusedRo ? ` (RO #${focusedRo.number})` : '';
+
+      if (targetCust.id === 'cust_chris') {
+        return {
+          contextTag: 'Client-Safe · RO #1048 · 3:00 PM Cutoff',
+          presets: [
+            {
+              label: 'Cutoff & ETA Update',
+              subject: sanitizeDraftDashes(ctx.replySubject || '2018 Porsche 911 GT3 (RO #1048) - Clutch & Flywheel ETA'),
+              body: sanitizeDraftDashes(
+                `Hi Chris,\nFollowing up on your 2018 Porsche 911 GT3 (RO #1048). We completed the tear-down inspection and confirmed pressure plate wear along with hot spots on the dual-mass flywheel.\n\n` +
+                `The OEM clutch kit is in stock locally and we can have the factory flywheel transferred in 2 business days if we lock in the order before today's 3:00 PM freight cutoff ($5,840 installed). Reply here or call us before 3:00 PM if you want us to get both ordered so the car is ready for next weekend.\n\nThanks,\nISSIMI Meccanica`
+              )
+            },
+            {
+              label: 'Estimate & Approval',
+              subject: '2018 Porsche 911 GT3 (RO #1048) - Repair Estimate Approval',
+              body:
+                `Hi Chris,\nWe finalized the OEM clutch kit and dual-mass flywheel replacement estimate on your 2018 Porsche 911 GT3 (RO #1048) at $5,840 installed, which includes your pre-approved $600 tear-down inspection.\n\n` +
+                `Reply to approve the $5,840 total and we will release the parts order right away.\n\nThanks,\nISSIMI Meccanica`
+            },
+            {
+              label: 'Completion & Pickup',
+              subject: '2018 Porsche 911 GT3 (RO #1048) - Target Completion Window',
+              body:
+                `Hi Chris,\nOnce the factory flywheel lands from the regional warehouse, reassembly and road-test calibration on your 2018 Porsche 911 GT3 (RO #1048) take 1.5 shop days.\n\n` +
+                `We are targeting mid-week pickup at 952 Bransten Rd and will confirm as soon as the car is off the lift.\n\nThanks,\nISSIMI Meccanica`
+            }
+          ]
+        };
+      }
+
+      if (targetCust.id === 'cust_marcus') {
+        return {
+          contextTag: 'Client-Safe · RO #1039 · Sublet Return',
+          presets: [
+            {
+              label: 'Sublet Return Update',
+              subject: sanitizeDraftDashes(ctx.replySubject || '2004 Ferrari 360 Challenge Stradale (RO #1039) - F1 Actuator Update'),
+              body: sanitizeDraftDashes(
+                `Hi Marcus,\nUpdate on your 2004 Ferrari 360 Challenge Stradale (RO #1039) - Scuderia Hydraulics completed the F1 hydraulic actuator rebuild and passed its 52-bar bench pressure test with zero leakdown.\n\n` +
+                `The actuator is on overnight return transit back to our San Carlos workshop and arrives tomorrow morning. We will follow up once reinstallation, bleeding, and PIS calibration are underway.\n\nThanks,\nISSIMI Meccanica`
+              )
+            },
+            {
+              label: 'Estimate & Scope',
+              subject: '2004 Ferrari 360 Challenge Stradale (RO #1039) - Approved Scope On Track',
+              body:
+                `Hi Marcus,\nYour 2004 Ferrari 360 Challenge Stradale (RO #1039) remains right on the approved $4,200 repair scope with no additional items needed from the F1 actuator bench overhaul.\n\n` +
+                `We will send road-test confirmation after reinstallation tomorrow.\n\nThanks,\nISSIMI Meccanica`
+            },
+            {
+              label: 'Pickup Timing',
+              subject: '2004 Ferrari 360 Challenge Stradale (RO #1039) - Pickup Window',
+              body:
+                `Hi Marcus,\nWith the rebuilt F1 actuator arriving tomorrow morning, we expect your 2004 Ferrari 360 Challenge Stradale (RO #1039) bled, road-tested, and ready for pickup within 48 hours.\n\n` +
+                `Let us know what day works best for pickup or enclosed transport.\n\nThanks,\nISSIMI Meccanica`
+            }
+          ]
+        };
+      }
+
+      if (targetCust.id === 'cust_elena' && focusedRo && focusedRo.id === 'ro_1050') {
+        return {
+          contextTag: 'Client-Safe · RO #1050 · AMG E63 S',
+          presets: [
+            {
+              label: 'Bay Status Update',
+              subject: sanitizeDraftDashes(ctx.replySubject || '2020 Mercedes-AMG E63 S Wagon (RO #1050) - Annual Service Update'),
+              body: sanitizeDraftDashes(
+                `Hi Elena,\nQuick update on your 2020 Mercedes-AMG E63 S Wagon (RO #1050) - annual fluid service and multi-point chassis inspection are underway in the bay ($1,450 approved).\n\n` +
+                `Brake wear and suspension bushings checked out clean. We are wrapping up service this afternoon and will confirm as soon as the wagon is washed and ready for pickup.\n\nThanks,\nISSIMI Meccanica`
+              )
+            },
+            {
+              label: 'Estimate Summary',
+              subject: '2020 Mercedes-AMG E63 S Wagon (RO #1050) - Service Scope Confirmed',
+              body:
+                `Hi Elena,\nYour 2020 Mercedes-AMG E63 S Wagon (RO #1050) stays within the approved $1,450 annual service scope with zero extra repairs flagged during inspection.\n\n` +
+                `Let us know if there is anything else you would like us to check while it is here.\n\nThanks,\nISSIMI Meccanica`
+            },
+            {
+              label: 'Ready for Pickup',
+              subject: '2020 Mercedes-AMG E63 S Wagon (RO #1050) - Ready This Afternoon',
+              body:
+                `Hi Elena,\nYour 2020 Mercedes-AMG E63 S Wagon (RO #1050) will be completed and ready for pickup at 952 Bransten Rd late this afternoon.\n\n` +
+                `Let us know when you or David plan to swing by for the keys.\n\nThanks,\nISSIMI Meccanica`
+            }
+          ]
+        };
+      }
+
+      if (targetCust.id === 'cust_elena') {
+        return {
+          contextTag: 'Client-Safe · RO #1044 · 993 Carrera 4S',
+          presets: [
+            {
+              label: 'Claim & Parts Update',
+              subject: sanitizeDraftDashes(ctx.replySubject || '1996 Porsche 993 Carrera 4S (RO #1044) - Hagerty Approval & Parts Update'),
+              body: sanitizeDraftDashes(
+                `Hi Elena,\nGood news on your 1996 Porsche 993 Carrera 4S (RO #1044) - Hagerty approved our specialty labor rate and OEM Porsche Classic oil cooler parts ($7,820 initial authorization), and we sent teardown photos today to clear the remaining $630 condenser bracket supplement.\n\n` +
+                `We are placing the OEM parts order today and have front clip Xpel PPF scheduled in Bay 2 once reassembly wraps up.\n\nThanks,\nISSIMI Meccanica`
+              )
+            },
+            {
+              label: 'Supplement & Estimate',
+              subject: '1996 Porsche 993 Carrera 4S (RO #1044) - Claim Authorization Breakdown',
+              body:
+                `Hi Elena,\nQuick claim summary on your 1996 Porsche 993 Carrera 4S (RO #1044) - repair total is $8,450 with $7,820 authorized under Hagerty AUTH-77419 and the $630 AC condenser bracket supplement pending adjuster review.\n\n` +
+                `No action is needed on your end while we coordinate directly with Hagerty.\n\nThanks,\nISSIMI Meccanica`
+            },
+            {
+              label: 'PPF & Completion ETA',
+              subject: '1996 Porsche 993 Carrera 4S (RO #1044) - Reassembly & PPF Schedule',
+              body:
+                `Hi Elena,\nOEM Porsche Classic oil cooler components for your 1996 Porsche 993 Carrera 4S (RO #1044) arrive in 3 business days, and front bumper and fender Xpel PPF is booked in Bay 2 right after reassembly.\n\n` +
+                `We will follow up with a target pickup day once the oil cooler is pressure-tested.\n\nThanks,\nISSIMI Meccanica`
+            }
+          ]
+        };
+      }
+
+      // Pre-RO Lead (Dave 488 GTB) or any newly logged Walk-In / Dynamic Client
+      const isDave488 = targetCust.id === 'cust_dave_lead';
+      return {
+        contextTag: focusedRo ? `Client-Safe · RO #${focusedRo.number}` : 'Client-Safe · Pre-RO Lead',
+        presets: [
+          {
+            label: isDave488 ? 'Quote & Turnaround' : 'Status Update',
+            subject: sanitizeDraftDashes(ctx.replySubject || `${ymm}${roTag} - ${isDave488 ? 'Service Quote & Switch Refinishing Turnaround' : 'ISSIMI Meccanica Update'}`),
+            body: sanitizeDraftDashes(
+              isDave488
+                ? `Hi Dave,\nFollowing up from ISSIMI Meccanica regarding your 2016 Ferrari 488 GTB - annual fluid service and inspection runs ~$1,650, and our interior switch laser-refinishing partner confirmed a 5-business-day turnaround once the car is here.\n\nLet us know what week in January works best for drop-off at 952 Bransten Rd so we can reserve a bay.\n\nThanks,\nISSIMI Meccanica`
+                : `Hi ${firstName},\nQuick update from ISSIMI Meccanica on your ${ymm}${roTag}${focusedRo ? ` - currently ${focusedRo.status.toLowerCase()}` : ''}.\n\nReply here or call our San Carlos desk if you would like to review scope or timing.\n\nThanks,\nISSIMI Meccanica`
+            )
+          },
+          {
+            label: 'Drop-Off Scheduling',
+            subject: sanitizeDraftDashes(`${ymm}${roTag} - Drop-Off Scheduling at ISSIMI Meccanica`),
+            body: sanitizeDraftDashes(
+              `Hi ${firstName},\nWe have bay openings next week at 952 Bransten Rd in San Carlos for your ${ymm}${roTag}.\n\n` +
+              `Morning drop-off between 8:30 AM and 10:30 AM works best - reply with which day fits your schedule and we will lock it in.\n\nThanks,\nISSIMI Meccanica`
+            )
+          },
+          {
+            label: 'Estimate Follow-Up',
+            subject: sanitizeDraftDashes(`${ymm}${roTag} - Service Estimate Follow-Up`),
+            body: sanitizeDraftDashes(
+              `Hi ${firstName},\nChecking in on the service estimate for your ${ymm}${roTag}${focusedRo && focusedRo.estCents ? ' (' + fmtMoney(focusedRo.estCents) + ')' : ''}.\n\n` +
+              `Let us know if you want us to move ahead with parts ordering and bay scheduling.\n\nThanks,\nISSIMI Meccanica`
+            )
+          }
+        ]
+      };
+    }
+
+    function renderEmailPresetPills() {
+      const box = document.getElementById('emailPresetPills');
+      const tag = document.getElementById('emailContextTag');
+      if (tag) tag.textContent = window.__emailContextTag || '';
+      if (!box) return;
+      const presets = window.__emailPresets || [];
+      box.innerHTML = presets.map((p, idx) => {
+        const active = idx === state.emailPresetIdx;
+        return `<button type="button" onclick="applyEmailPreset(${idx})" class="px-2.5 py-1 rounded-full text-[11.5px] font-medium transition cursor-pointer ${active ? 'bg-[#1F1F1F] text-white' : 'bg-[#F2F2F2] text-[#61666B] hover:text-[#1F1F1F]'}">${escHtml(p.label)}</button>`;
+      }).join('');
+    }
+
+    function applyEmailPreset(idx) {
+      const presets = window.__emailPresets || [];
+      const chosen = presets[idx] || presets[0];
+      if (!chosen) return;
+      state.emailPresetIdx = idx;
+      clearDirtyEscapeWarning();
+      document.getElementById('emailSubject').value = chosen.subject;
+      document.getElementById('emailBody').value = chosen.body;
+      if (!state.emailUserEdited) {
+        state.modalBaseline.emailSubj = chosen.subject;
+        state.modalBaseline.emailBody = chosen.body;
+      }
+      renderEmailPresetPills();
+    }
+
+    function openCustomerEmailDraft(custId, explicitEmail, explicitRoId) {
+      const cust = state.customers.find(c => c.id === (custId || state.selectedCustomerId));
+      if (!cust) return;
+      const toAddr = explicitEmail || cust.emails[0]?.value || '';
+      openEmailModal(cust.id, toAddr, '', '', null, 'customer', { roId: explicitRoId || null });
+    }
+
+    function openSubletEmailDraft(subletId) {
+      const s = state.subletJobs.find(x => x.id === subletId);
+      if (!s) return;
+      openEmailModal(s.customerId || '', s.email || 'vendor@partner.com', '', '', s.id, 'vendor', { roId: s.roId || null });
+    }
+
+    function openClaimAuthEmailDraft(authId) {
+      const a = state.warrantyAuths.find(x => x.id === authId);
+      if (!a) return;
+      const matchedOrg = state.organizations.find(o => doesOrgNameMatch(o.name, a.carrier));
+      const toAddr = matchedOrg ? resolvePartnerEmail(matchedOrg) : 'claims@hagerty.com';
+      openEmailModal(a.customerId || '', toAddr, '', '', null, 'insurance', { authId: a.id, roId: a.roId, orgId: matchedOrg?.id || null });
+    }
+
+    function openPartnerEmailModal(orgId) {
+      const o = state.organizations.find(x => x.id === orgId);
+      if (!o) return;
+      const toAddr = resolvePartnerEmail(o);
+      const t = getPartnerOrgType(o);
+      const scope = t === 'insurance_warranty' ? 'insurance' : 'vendor';
+      const activeWork = getPartnerActiveWorkSummary(o);
+      openEmailModal(
+        activeWork.customerId || '',
+        toAddr,
+        '',
+        '',
+        activeWork.sublet ? activeWork.sublet.id : null,
+        scope,
+        { orgId: o.id, roId: activeWork.roId || null, authId: activeWork.auth ? activeWork.auth.id : null }
+      );
+    }
+
+    function openExceptionEmailDraft(excId) {
+      const exc = state.auditFindings.find(f => f.id === excId);
+      if (!exc) return;
+      if (exc.id === 'exc_1044') {
+        // Financial / Claim supplement sync exception resolves directly with Hagerty adjuster!
+        const auth = state.warrantyAuths.find(a => a.roId === 'ro_1044') || state.warrantyAuths[0];
+        openEmailModal('cust_elena', 'claims@hagerty.com', '', '', null, 'insurance', {
+          authId: auth ? auth.id : null,
+          roId: 'ro_1044',
+          orgId: 'org_hagerty'
+        });
+        return;
+      }
+      const cust = state.customers.find(c => c.id === exc.customerId);
+      if (!cust) return;
+      const openRo = cust.ros.find(r => r.isOpen);
+      openEmailModal(cust.id, cust.emails[0]?.value || '', '', '', null, 'customer', { roId: openRo ? openRo.id : null });
+    }
+
+    function openEventEmailDraft(eventId) {
+      const e = state.events.find(x => x.id === eventId);
+      if (!e) return;
+      const cust = e.customerId ? state.customers.find(c => c.id === e.customerId) : null;
+      const scope = (e.scope === 'vendor' || e.scope === 'insurance') ? e.scope : 'customer';
+      const toAddr = resolveEventCounterpartyEmail(e, cust) || (scope === 'insurance' ? 'claims@hagerty.com' : scope === 'vendor' ? 'mark@porscheburlingame.com' : (cust?.emails[0]?.value || ''));
+      const replySubject = e.subject ? formatReplySubject(e.subject) : '';
+      openEmailModal(cust ? cust.id : '', toAddr, replySubject, '', e.subletId || null, scope, {
+        roId: e.roId || null,
+        replySubject
+      });
+    }
+
+    function openEmailModal(custId, toAddr, subj, prefillBody, subletId, explicitScope, contextOpts) {
       if (isTech()) {
         showToast('Sending emails from service@issimi.com requires a Service Writer or Manager.');
         return;
@@ -4656,7 +5493,7 @@
       clearDirtyEscapeWarning();
       pushOverlay('emailModal');
       window.__emailTargetCustId = custId || '';
-      window.__emailTargetAddr = toAddr;
+      window.__emailTargetAddr = toAddr || '';
       window.__emailTargetSubletId = subletId || null;
 
       let targetScope = explicitScope || null;
@@ -4667,7 +5504,7 @@
           const addrDomain = String(toAddr || '').split('@')[1]?.toLowerCase() || '';
           const matchedOrg = addrDomain ? state.organizations.find(o => o.domain && o.domain.toLowerCase() === addrDomain) : null;
           if (matchedOrg) {
-            targetScope = /insurance|warranty|claim|adjuster/i.test(matchedOrg.category) ? 'insurance' : 'vendor';
+            targetScope = getPartnerOrgType(matchedOrg) === 'insurance_warranty' ? 'insurance' : 'vendor';
           } else {
             targetScope = 'customer';
           }
@@ -4675,16 +5512,38 @@
       }
       window.__emailTargetScope = targetScope;
 
+      const built = buildEmailPresetsForContext({
+        scope: targetScope,
+        custId: custId || '',
+        toAddr: toAddr || '',
+        subletId: subletId || null,
+        roId: contextOpts?.roId || null,
+        orgId: contextOpts?.orgId || null,
+        authId: contextOpts?.authId || null,
+        replySubject: (contextOpts?.replySubject || subj || '').trim()
+      });
+      window.__emailPresets = built.presets;
+      window.__emailContextTag = built.contextTag;
+      state.emailPresetIdx = 0;
+      state.emailUserEdited = false;
+
+      const defaultPreset = built.presets[0];
+      const finalSubj = sanitizeDraftDashes((subj && subj.trim() && subj.trim() !== 'ISSIMI Meccanica Update') ? subj.trim() : defaultPreset.subject);
+      const finalBody = (prefillBody && prefillBody.trim()) ? sanitizeDraftDashes(prefillBody.trim()) : defaultPreset.body;
+      window.__emailPresets[0] = { ...defaultPreset, subject: finalSubj, body: finalBody };
+
       const offlineNote = isOfflineLan()
         ? (state.devMode ? ' (WAN Offline · Queues Locally)' : ' (Offline · Sends when internet returns)')
         : '';
-      document.getElementById('emailModalSub').textContent = `service@issimi.com  ->  ${toAddr}${offlineNote}`;
-      const initialSubj = subj || 'ISSIMI Meccanica Update';
-      const initialBody = prefillBody || '';
-      document.getElementById('emailSubject').value = initialSubj;
-      document.getElementById('emailBody').value = initialBody;
-      state.modalBaseline.emailSubj = initialSubj;
-      state.modalBaseline.emailBody = initialBody;
+      document.getElementById('emailModalSub').textContent = `service@issimi.com  ->  ${toAddr || 'recipient'}${offlineNote}`;
+      document.getElementById('emailSubject').value = finalSubj;
+      document.getElementById('emailBody').value = finalBody;
+
+      // Post-autofill baseline snapshot: untouched Escape closes immediately with zero false dirty warning!
+      state.modalBaseline.emailSubj = finalSubj;
+      state.modalBaseline.emailBody = finalBody;
+      renderEmailPresetPills();
+
       const sendBtn = document.getElementById('emailPrimarySendBtn');
       if (sendBtn) {
         sendBtn.textContent = isOfflineLan()
@@ -4697,20 +5556,7 @@
 
     // Client-safe update drafter (excludes wholesale costs and internal staff notes)
     function draftCustomerUpdate(custId) {
-      const cust = state.customers.find(c => c.id === custId);
-      if (!cust) return;
-      const firstName = cust.name.split(' ')[0];
-      let body = '';
-      if (cust.id === 'cust_chris') {
-        body = `Hi Chris,\nQuick update on your 2018 911 GT3. We completed the tear-down inspection and confirmed pressure plate wear along with hot spots on the dual-mass flywheel.\n\nThe OEM clutch kit is available locally and we can have the factory flywheel transferred in 2 business days if we lock it in before the 3:00 PM cutoff today ($5,840 installed).\n\nLet us know if you would like us to get those ordered so you are ready for next weekend.\n\nThanks,\nISSIMI Meccanica`;
-      } else if (cust.id === 'cust_marcus') {
-        body = `Hi Marcus,\nUpdate on your 2004 Ferrari 360 Challenge Stradale — Scuderia Hydraulics completed the F1 hydraulic actuator rebuild and passed its 52-bar bench pressure test. The actuator is on overnight return transit back to our San Carlos workshop and arrives tomorrow morning.\n\nWe will follow up as soon as reinstallation and bleeding are underway.\n\nThanks,\nISSIMI Meccanica`;
-      } else if (cust.id === 'cust_elena') {
-        body = `Hi Elena,\nGood news on your 1996 Porsche 993 Carrera 4S — Hagerty approved our specialty labor rate and OEM Porsche Classic oil cooler parts ($7,820 initial authorization), and we have front clip PPF scheduled in Bay 2 once reassembly wraps up.\n\nWe are getting all parts on order today and will keep you posted on progress.\n\nThanks,\nISSIMI Meccanica`;
-      } else {
-        body = `Hi ${firstName},\nFollowing up from ISSIMI Meccanica regarding your ${cust.primaryVehicle}. Annual fluid service and inspection runs ~$1,650, and our interior switch refinishing partner confirmed a 5-business-day turnaround once the car is here.\n\nLet us know what week in January works best for drop-off.\n\nThanks,\nISSIMI Meccanica`;
-      }
-      openEmailModal(cust.id, cust.emails[0]?.value || '', `ISSIMI Meccanica — ${cust.primaryVehicle}`, body, null, 'customer');
+      openCustomerEmailDraft(custId);
     }
 
     function isEmailModalDirty() {
@@ -4784,6 +5630,9 @@
       });
 
       closeEmailModal(true);
+      if (state.partnersDrawerOpen && custId && !isPartnersDrawerDirty()) {
+        closePartnersDrawer(true);
+      }
       if (subletId && state.activeView === 'board') {
         state.expandedSubletIds[subletId] = true;
         render();
